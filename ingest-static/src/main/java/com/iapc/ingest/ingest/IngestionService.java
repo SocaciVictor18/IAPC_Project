@@ -31,9 +31,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Task 1-2: ingest and update the PDFs from the resources folder.
- * The update of a document runs in ONE database transaction, so a reader sees
- * either the old version or the new one, never a mix and never nothing.
+ * Task 1-3: ingest, update and delete the PDFs from the resources folder.
+ * Every change of the vector store + manifest runs in ONE database transaction, so a reader sees
+ * either the old version of a document or the new one, never a mix and never nothing.
  */
 @Service
 public class IngestionService {
@@ -131,6 +131,33 @@ public class IngestionService {
         vectorTable.deleteChunks(docId);
         vectorStore.add(chunks); // embeddings are made here; if this fails, the delete above is rolled back
         manifest.upsert(entry);
+    }
+
+    // Task 3
+    public Map<String, Object> delete(String docId) {
+        writeLock.lock();
+        try {
+            Optional<ManifestEntry> entry = manifest.find(docId);
+            Integer removed = tx.execute(status -> {
+                int n = vectorTable.deleteChunks(docId); // also removes orphans with this doc_id
+                manifest.delete(docId);
+                return n;
+            });
+            if (entry.isEmpty() && removed == 0) {
+                log.warn("Delete of unknown document '{}': nothing to delete", docId);
+                throw new NotFoundException("Document '" + docId + "' does not exist. Nothing was deleted.");
+            }
+            String source = entry.map(ManifestEntry::source).orElse(null);
+            history.add(docId, source, "DELETED", entry.map(ManifestEntry::version).orElse(null), null, null, removed, null);
+            log.info("Deleted {} ({} chunks)", docId, removed);
+            Map<String, Object> result = new HashMap<>();
+            result.put("docId", docId);
+            result.put("deletedChunks", removed);
+            result.put("message", "Document '" + docId + "' deleted (" + removed + " chunks removed).");
+            return result;
+        } finally {
+            writeLock.unlock();
+        }
     }
 
     /** PDF -> pages -> chunks -> Spring AI Documents with all the metadata from the story. */

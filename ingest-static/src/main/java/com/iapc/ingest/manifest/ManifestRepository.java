@@ -40,4 +40,8 @@ public class ManifestRepository {
                 """, e.docId(), e.source(), e.checksum(), e.version(), e.embeddingModel(), e.chunkCount(),
                 Timestamp.from(e.ingestedAt()));
     }
+
+    public int delete(String docId) {
+        return jdbc.update("delete from ingestion_manifest where doc_id = ?", docId);
+    }
 }
