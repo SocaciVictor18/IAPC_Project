@@ -1,0 +1,97 @@
+# Story 1 stack:  cp .env.example .env   (set POSTGRES_PASSWORD)   then   docker compose up -d --build
+# Only the gateway (8080) is public. Eureka and Postgres are bound to 127.0.0.1, ingest-static has no port at all.
+
+name: rag-platform
+
+x-healthcheck: &healthcheck
+  interval: 10s
+  timeout: 5s
+  retries: 30
+  start_period: 30s
+
+services:
+  pgvector:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ragdb}
+      POSTGRES_USER: ${POSTGRES_USER:-rag}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  eureka-server:
+    build: { context: ., args: { MODULE: eureka-server } }
+    image: rag-platform/eureka-server:latest
+    restart: unless-stopped
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:8761:8761"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fs", "http://localhost:8761/actuator/health"]
+
+  ingest-static:
+    build: { context: ., args: { MODULE: ingest-static } }
+    image: rag-platform/ingest-static:latest
+    restart: unless-stopped
+    mem_limit: 1g
+    depends_on:
+      pgvector: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+      ollama: { condition: service_started, required: false }
+    environment:
+      DB_HOST: pgvector
+      POSTGRES_DB: ${POSTGRES_DB:-ragdb}
+      POSTGRES_USER: ${POSTGRES_USER:-rag}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-openai}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
+      LLM_API_KEY: ${LLM_API_KEY:-not-set}
+      OLLAMA_URL: http://ollama:11434
+      APP_RESOURCES_DIR: /resources
+      APP_CHUNK_SIZE: ${APP_CHUNK_SIZE:-300}
+      APP_CHUNK_OVERLAP: ${APP_CHUNK_OVERLAP:-50}
+      APP_INGEST_ON_STARTUP: ${APP_INGEST_ON_STARTUP:-false}
+    volumes:
+      - ./resources:/resources:ro      # the PDFs, read-only
+    healthcheck:
+      <<: *healthcheck
+      start_period: 120s               # the first start may download the Ollama model
+      test: ["CMD", "curl", "-fs", "http://localhost:8081/actuator/health"]
+
+  api-gateway:
+    build: { context: ., args: { MODULE: api-gateway } }
+    image: rag-platform/api-gateway:latest
+    restart: unless-stopped
+    mem_limit: 512m
+    depends_on:
+      eureka-server: { condition: service_healthy }
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+    ports:
+      - "8080:8080"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
+
+  # Local embeddings without an API key. Started only with the "ollama" profile (COMPOSE_PROFILES=ollama in .env).
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    restart: unless-stopped
+    volumes:
+      - ollama-models:/root/.ollama
+
+volumes:
+  pgdata:
+  ollama-models:
