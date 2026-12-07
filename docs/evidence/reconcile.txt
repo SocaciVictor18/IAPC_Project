@@ -1,0 +1,11 @@
+{
+    "status": "OK",
+    "drift": 0,
+    "documentsInManifest": 8,
+    "documentsInVectorStore": 8,
+    "chunksInManifest": 38,
+    "chunksInVectorStore": 38,
+    "problems": [],
+    "filesNotIndexedYet": []
+}
+Zero drift.

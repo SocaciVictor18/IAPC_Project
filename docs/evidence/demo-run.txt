@@ -1,0 +1,400 @@
+
+### Task 1: ingest all PDFs from ./resources
+[
+    {
+        "docId": "access-control-matrix",
+        "source": "access_control_matrix.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "chunkCount": 1,
+        "message": "File unchanged, nothing to do"
+    },
+    {
+        "docId": "authentication-datahandling",
+        "source": "authentication_datahandling.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "chunkCount": 6,
+        "message": "File unchanged, nothing to do"
+    },
+    {
+        "docId": "compliance-responsibilities",
+        "source": "compliance_responsibilities.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "chunkCount": 4,
+        "message": "File unchanged, nothing to do"
+    },
+    {
+        "docId": "policy-incidentmanagement",
+        "source": "policy_incidentmanagement.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "chunkCount": 4,
+        "message": "File unchanged, nothing to do"
+    },
+    {
+        "docId": "scope-roles",
+        "source": "scope_roles.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "chunkCount": 9,
+        "message": "File unchanged, nothing to do"
+    },
+    {
+        "docId": "secure-development",
+        "source": "secure_development.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "chunkCount": 7,
+        "message": "File unchanged, nothing to do"
+    },
+    {
+        "docId": "security-newsletter-two-columns",
+        "source": "security_newsletter_two_columns.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "chunkCount": 3,
+        "message": "File unchanged, nothing to do"
+    },
+    {
+        "docId": "updatecycle-checklist",
+        "source": "updatecycle_checklist.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "chunkCount": 4,
+        "message": "File unchanged, nothing to do"
+    }
+]
+
+### Task 1: run again -> everything SKIPPED, no duplicates
+[
+    {
+        "docId": "access-control-matrix",
+        "source": "access_control_matrix.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "chunkCount": 1,
+        "message": "File unchanged, nothing to do"
+    },
+    {
+        "docId": "authentication-datahandling",
+        "source": "authentication_datahandling.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "chunkCount": 6,
+        "message": "File unchanged, nothing to do"
+    },
+    {
+        "docId": "compliance-responsibilities",
+        "source": "compliance_responsibilities.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "chunkCount": 4,
+        "message": "File unchanged, nothing to do"
+    },
+    {
+        "docId": "policy-incidentmanagement",
+        "source": "policy_incidentmanagement.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "chunkCount": 4,
+        "message": "File unchanged, nothing to do"
+    },
+    {
+        "docId": "scope-roles",
+        "source": "scope_roles.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "chunkCount": 9,
+        "message": "File unchanged, nothing to do"
+    },
+    {
+        "docId": "secure-development",
+        "source": "secure_development.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "chunkCount": 7,
+        "message": "File unchanged, nothing to do"
+    },
+    {
+        "docId": "security-newsletter-two-columns",
+        "source": "security_newsletter_two_columns.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "chunkCount": 3,
+        "message": "File unchanged, nothing to do"
+    },
+    {
+        "docId": "updatecycle-checklist",
+        "source": "updatecycle_checklist.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "chunkCount": 4,
+        "message": "File unchanged, nothing to do"
+    }
+]
+
+### Task 1: chunks of the two-column PDF (metadata: doc_id, version, source, page, chunk_index, checksum)
+[
+    {
+        "doc_id": "security-newsletter-two-columns",
+        "version": 1,
+        "source": "security_newsletter_two_columns.pdf",
+        "page": 1,
+        "chunk_index": 0,
+        "checksum": "7057e27f095f90b36ac26c196f0edf8fb778a7749375d52140255387bb3d4104",
+        "section": "",
+        "content": "Security Newsletter - Winter Edition\nPhishing season is here\nDuring the holidays attackers send fake delivery\nnotices and gift card offers. Never enter your\ncompany password on a page you opened from an\nemail link. Report every suspicious message to the\nsecurity alerts channel within 15 minutes. The\nSecurity Team checks each report and blocks the\nsender for the whole company.\nNew password manager\nFrom January every employee uses the approved\npassword manager. It creates a unique password of\nat least 16 characters for each system. Shared\nspreadsheets with passwords must be deleted before\nthe end of the month. Ask the IT service desk if you\nneed help moving your existing passwords.\nTravelling with a laptop\nKeep your laptop with you at airports and never leave\nit in a parked car. Use the company VPN on hotel\nand airport networks. If the laptop is lost or stolen,\ncall the service desk within one hour so it can be\nwiped remotely.\nBackups you can trust\nImportant files must be saved in the company cloud\nstorage, not only on the laptop. The cloud storage\nkeeps 30 days of versions, so files hit by ransomware\ncan be restored. IT tests a full restore of the main\nsystems every quarter.\nClean desk reminder\nLock your screen every time you leave your desk."
+    },
+    {
+        "doc_id": "security-newsletter-two-columns",
+        "version": 1,
+        "source": "security_newsletter_two_columns.pdf",
+        "page": 1,
+        "chunk_index": 1,
+        "checksum": "7057e27f095f90b36ac26c196f0edf8fb778a7749375d52140255387bb3d4104",
+        "section": "",
+        "content": "The cloud storage\nkeeps 30 days of versions, so files hit by ransomware\ncan be restored. IT tests a full restore of the main\nsystems every quarter.\nClean desk reminder\nLock your screen every time you leave your desk.\nPrinted documents with customer data go into the\nlocked shredding bins. Visitors must always be\naccompanied by an employee in the office areas.\nPhishing season is here (summary)\nDuring the holidays attackers send fake delivery\nnotices and gift card offers. Never enter your\ncompany password on a page you opened from an\nemail link. Report every suspicious message to the\nsecurity alerts channel within 15 minutes. The\nSecurity Team checks each report and blocks the\nsender for the whole company.\nNew password manager (summary)\nFrom January every employee uses the approved\npassword manager. It creates a unique password of\nat least 16 characters for each system. Shared\nspreadsheets with passwords must be deleted before\nthe end of the month. Ask the IT service desk if you\nneed help moving your existing passwords.\nTravelling with a laptop (summary)\nKeep your laptop with you at airports and never leave\nit in a parked car. Use the company VPN on hotel\nand airport networks. If the laptop is lost or stolen,\ncall the service desk within one hour so it can be\nwiped remotely."
+    },
+    {
+        "doc_id": "security-newsletter-two-columns",
+        "version": 1,
+        "source": "security_newsletter_two_columns.pdf",
+        "page": 1,
+        "chunk_index": 2,
+        "checksum": "7057e27f095f90b36ac26c196f0edf8fb778a7749375d52140255387bb3d4104",
+        "section": "",
+        "content": "Use the company VPN on hotel\nand airport networks. If the laptop is lost or stolen,\ncall the service desk within one hour so it can be\nwiped remotely.\nBackups you can trust (summary)\nImportant files must be saved in the company cloud\nstorage, not only on the laptop. The cloud storage\nkeeps 30 days of versions, so files hit by ransomware\ncan be restored. IT tests a full restore of the main\nsystems every quarter.\nClean desk reminder (summary)\nLock your screen every time you leave your desk.\nPrinted documents with customer data go into the\nlocked shredding bins. Visitors must always be\naccompanied by an employee in the office areas."
+    }
+]
+
+### Task 2: re-ingest one file (unchanged -> SKIPPED). Change the PDF and run again to get UPDATED v2
+{
+    "docId": "access-control-matrix",
+    "source": "access_control_matrix.pdf",
+    "action": "SKIPPED",
+    "version": 1,
+    "chunkCount": 1,
+    "message": "File unchanged, nothing to do"
+}
+
+### Task 3: search (newsletter is on top), delete it, search again (gone), orphan check, delete again (clear 404)
+[
+    {
+        "score": 0.6487351357936859,
+        "docId": "security-newsletter-two-columns",
+        "version": 1,
+        "page": 1,
+        "chunkIndex": 2,
+        "text": "Use the company VPN on hotel\nand airport networks. If the laptop is lost or stolen,\ncall the service desk within one hour so it can be\nwiped remotely.\nBackups you can trust (summary)\nImportant files must be saved in the company cloud\nstorage, not only on the laptop. The cloud storage\nkeeps 30 days of versions, so files hit by ransomware\ncan be restored. IT tests a full restore of the main\nsystems every quarter.\nClean desk reminder (summary)\nLock your screen every time you leave your desk.\nPrinted documents with customer data go into the\nlocked shredding bins. Visitors must always be\naccompanied by an employee in the office areas."
+    },
+    {
+        "score": 0.5189462602138519,
+        "docId": "security-newsletter-two-columns",
+        "version": 1,
+        "page": 1,
+        "chunkIndex": 1,
+        "text": "The cloud storage\nkeeps 30 days of versions, so files hit by ransomware\ncan be restored. IT tests a full restore of the main\nsystems every quarter.\nClean desk reminder\nLock your screen every time you leave your desk.\nPrinted documents with customer data go into the\nlocked shredding bins. Visitors must always be\naccompanied by an employee in the office areas.\nPhishing season is here (summary)\nDuring the holidays attackers send fake delivery\nnotices and gift card offers. Never enter your\ncompany password on a page you opened from an\nemail link. Report every suspicious message to the\nsecurity alerts channel within 15 minutes. The\nSecurity Team checks each report and blocks the\nsender for the whole company.\nNew password manager (summary)\nFrom January every employee uses the approved\npassword manager. It creates a unique password of\nat least 16 characters for each system. Shared\nspreadsheets with passwords must be deleted before\nthe end of the month. Ask the IT service desk if you\nneed help moving your existing passwords.\nTravelling with a laptop (summary)\nKeep your laptop with you at airports and never leave\nit in a parked car. Use the company VPN on hotel\nand airport networks. If the laptop is lost or stolen,\ncall the service desk within one hour so it can be\nwiped remotely."
+    },
+    {
+        "score": 0.49541670083999634,
+        "docId": "security-newsletter-two-columns",
+        "version": 1,
+        "page": 1,
+        "chunkIndex": 0,
+        "text": "Security Newsletter - Winter Edition\nPhishing season is here\nDuring the holidays attackers send fake delivery\nnotices and gift card offers. Never enter your\ncompany password on a page you opened from an\nemail link. Report every suspicious message to the\nsecurity alerts channel within 15 minutes. The\nSecurity Team checks each report and blocks the\nsender for the whole company.\nNew password manager\nFrom January every employee uses the approved\npassword manager. It creates a unique password of\nat least 16 characters for each system. Shared\nspreadsheets with passwords must be deleted before\nthe end of the month. Ask the IT service desk if you\nneed help moving your existing passwords.\nTravelling with a laptop\nKeep your laptop with you at airports and never leave\nit in a parked car. Use the company VPN on hotel\nand airport networks. If the laptop is lost or stolen,\ncall the service desk within one hour so it can be\nwiped remotely.\nBackups you can trust\nImportant files must be saved in the company cloud\nstorage, not only on the laptop. The cloud storage\nkeeps 30 days of versions, so files hit by ransomware\ncan be restored. IT tests a full restore of the main\nsystems every quarter.\nClean desk reminder\nLock your screen every time you leave your desk."
+    }
+]
+{
+    "docId": "security-newsletter-two-columns",
+    "deletedChunks": 3,
+    "message": "Document 'security-newsletter-two-columns' deleted (3 chunks removed)."
+}
+[
+    {
+        "score": 0.4495992064476013,
+        "docId": "updatecycle-checklist",
+        "version": 1,
+        "page": 4,
+        "chunkIndex": 3,
+        "text": "Visual Reminder\nMFA On\nEncrypt Data\nLock Devices\nReport Incidents\nEAAlgorithm Security Handbook v1.0"
+    },
+    {
+        "score": 0.4358081817626953,
+        "docId": "compliance-responsibilities",
+        "version": 1,
+        "page": 4,
+        "chunkIndex": 3,
+        "text": "Visual Reminder: Shared Responsibility\nAll Employees\nSecurity Team IT/DevOps\nEAAlgorithm Security Posture\nQuick Checklist\n\u00e2\u20ac\u00a2 MFA enabled on all logins.\n\u00e2\u20ac\u00a2 Secrets stored in vaults, not in code.\n\u00e2\u20ac\u00a2 Lock screen before leaving desk.\n\u00e2\u20ac\u00a2 Report suspicious emails within 15 minutes.\n\u00e2\u20ac\u00a2 Encrypt and back up critical files.\nEAAlgorithm Security Handbook v1.0"
+    },
+    {
+        "score": 0.423861026763916,
+        "docId": "scope-roles",
+        "version": 1,
+        "page": 1,
+        "chunkIndex": 1,
+        "text": "\u00e2\u20ac\u00a2 All devices that connect to EAAlgorithm systems, whether company-issued or\nBYOD (Bring Your Own Device).\n\u00e2\u20ac\u00a2 All internal applications, SaaS platforms, and infrastructure services.\n\u00e2\u20ac\u00a2 All customer, partner, and internal data stored, processed, or transmitted by EAAlgorithm systems."
+    }
+]
+{
+    "orphanVectors": 0,
+    "details": []
+}
+{
+    "status": 404,
+    "error": "Document 'security-newsletter-two-columns' does not exist. Nothing was deleted.",
+    "timestamp": "2026-12-07T12:19:30.814363764Z"
+}
+
+### Task 4: manifest, log, reconcile
+[
+    {
+        "docId": "access-control-matrix",
+        "source": "access_control_matrix.pdf",
+        "checksum": "e16365d835e454425b5a5fd2b91511d037e440b4788bf73679d8463571a1f7b6",
+        "version": 1,
+        "embeddingModel": "nomic-embed-text",
+        "chunkCount": 1,
+        "ingestedAt": "2026-12-07T12:19:06.058509Z"
+    },
+    {
+        "docId": "authentication-datahandling",
+        "source": "authentication_datahandling.pdf",
+        "checksum": "c9c30dadacfce15744366bfffd0151263025def9dfa1044dfa11c8e4b920220f",
+        "version": 1,
+        "embeddingModel": "nomic-embed-text",
+        "chunkCount": 6,
+        "ingestedAt": "2026-12-07T12:19:07.235735Z"
+    },
+    {
+        "docId": "compliance-responsibilities",
+        "source": "compliance_responsibilities.pdf",
+        "checksum": "aeb36cf8db616c23f9021872a8f177092d34e9903de0be8442dc026a63233059",
+        "version": 1,
+        "embeddingModel": "nomic-embed-text",
+        "chunkCount": 4,
+        "ingestedAt": "2026-12-07T12:19:07.741090Z"
+    },
+    {
+        "docId": "policy-incidentmanagement",
+        "source": "policy_incidentmanagement.pdf",
+        "checksum": "f973623a57b143c05f0e1f02cbe7d25981a68705f5bf22beb85766ec51a4b741",
+        "version": 1,
+        "embeddingModel": "nomic-embed-text",
+        "chunkCount": 4,
+        "ingestedAt": "2026-12-07T12:19:08.287602Z"
+    },
+    {
+        "docId": "scope-roles",
+        "source": "scope_roles.pdf",
+        "checksum": "a0910bc41db26cbb26edac720535efe65ed0d6679d74991a164a9030b936acce",
+        "version": 1,
+        "embeddingModel": "nomic-embed-text",
+        "chunkCount": 9,
+        "ingestedAt": "2026-12-07T12:19:08.779954Z"
+    },
+    {
+        "docId": "secure-development",
+        "source": "secure_development.pdf",
+        "checksum": "866584d86d74dcc42ea849c3d568d3a73bd13c03317fa82f0b51b509bc7bbc62",
+        "version": 1,
+        "embeddingModel": "nomic-embed-text",
+        "chunkCount": 7,
+        "ingestedAt": "2026-12-07T12:19:09.385627Z"
+    },
+    {
+        "docId": "updatecycle-checklist",
+        "source": "updatecycle_checklist.pdf",
+        "checksum": "a2255d8ca69dfe45d793f844a50bfd6f938ab878ecac3d06ca25a2fc59fad152",
+        "version": 1,
+        "embeddingModel": "nomic-embed-text",
+        "chunkCount": 4,
+        "ingestedAt": "2026-12-07T12:19:10.349294Z"
+    }
+]
+[
+    {
+        "id": 45,
+        "doc_id": "security-newsletter-two-columns",
+        "source": "security_newsletter_two_columns.pdf",
+        "action": "DELETED",
+        "version": 1,
+        "checksum": null,
+        "embedding_model": null,
+        "chunk_count": 3,
+        "message": null,
+        "created_at": "2026-12-07T12:19:30.412Z"
+    },
+    {
+        "id": 44,
+        "doc_id": "access-control-matrix",
+        "source": "access_control_matrix.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "checksum": "e16365d835e454425b5a5fd2b91511d037e440b4788bf73679d8463571a1f7b6",
+        "embedding_model": "nomic-embed-text",
+        "chunk_count": 1,
+        "message": "unchanged",
+        "created_at": "2026-12-07T12:19:30.156Z"
+    },
+    {
+        "id": 43,
+        "doc_id": "updatecycle-checklist",
+        "source": "updatecycle_checklist.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "checksum": "a2255d8ca69dfe45d793f844a50bfd6f938ab878ecac3d06ca25a2fc59fad152",
+        "embedding_model": "nomic-embed-text",
+        "chunk_count": 4,
+        "message": "unchanged",
+        "created_at": "2026-12-07T12:19:29.941Z"
+    },
+    {
+        "id": 42,
+        "doc_id": "security-newsletter-two-columns",
+        "source": "security_newsletter_two_columns.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "checksum": "7057e27f095f90b36ac26c196f0edf8fb778a7749375d52140255387bb3d4104",
+        "embedding_model": "nomic-embed-text",
+        "chunk_count": 3,
+        "message": "unchanged",
+        "created_at": "2026-12-07T12:19:29.936Z"
+    },
+    {
+        "id": 41,
+        "doc_id": "secure-development",
+        "source": "secure_development.pdf",
+        "action": "SKIPPED",
+        "version": 1,
+        "checksum": "866584d86d74dcc42ea849c3d568d3a73bd13c03317fa82f0b51b509bc7bbc62",
+        "embedding_model": "nomic-embed-text",
+        "chunk_count": 7,
+        "message": "unchanged",
+        "created_at": "2026-12-07T12:19:29.932Z"
+    }
+]
+{
+    "status": "OK",
+    "drift": 0,
+    "documentsInManifest": 7,
+    "documentsInVectorStore": 7,
+    "chunksInManifest": 35,
+    "chunksInVectorStore": 35,
+    "problems": [],
+    "filesNotIndexedYet": [
+        "security_newsletter_two_columns.pdf (new)"
+    ]
+}
+Zero drift.
+
+### Put the deleted document back
+{
+    "docId": "security-newsletter-two-columns",
+    "source": "security_newsletter_two_columns.pdf",
+    "action": "INGESTED",
+    "version": 1,
+    "chunkCount": 3,
+    "message": "New document"
+}
