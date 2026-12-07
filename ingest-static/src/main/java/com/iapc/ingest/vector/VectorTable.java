@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * SQL on the vector_store table created by Spring AI (columns: id, content, metadata json, embedding).
  * Spring AI does the insert and the similarity search; here are the things it cannot do:
- * delete/count by doc_id and reading the chunks back.
+ * delete/count by doc_id and the orphan check.
  */
 @Repository
 public class VectorTable {
@@ -30,6 +30,17 @@ public class VectorTable {
 
     public int countAll() {
         return jdbc.queryForObject("select count(*) from vector_store", Integer.class);
+    }
+
+    /** Orphans = vectors whose document is not in the manifest (or has another version there). */
+    public List<Map<String, Object>> orphans() {
+        return jdbc.queryForList("""
+                select v.metadata->>'doc_id' as doc_id, v.metadata->>'version' as version, count(*) as chunks
+                from vector_store v
+                left join ingestion_manifest m on m.doc_id = v.metadata->>'doc_id'
+                where m.doc_id is null or m.version::text <> v.metadata->>'version'
+                group by 1, 2 order by 1
+                """);
     }
 
     // metadata fields as columns, so the JSON answer is easy to read

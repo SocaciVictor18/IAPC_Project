@@ -2,11 +2,15 @@ package com.iapc.ingest;
 
 import com.iapc.ingest.ingest.IngestResult;
 import com.iapc.ingest.ingest.IngestionService;
+import com.iapc.ingest.ingest.NotFoundException;
 import com.iapc.ingest.manifest.ManifestEntry;
 import com.iapc.ingest.manifest.ManifestRepository;
 import com.iapc.ingest.vector.VectorTable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.vectorstore.SearchRequest;
+import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -71,6 +75,7 @@ class IngestionIntegrationTest {
     @Autowired IngestionService ingestion;
     @Autowired ManifestRepository manifest;
     @Autowired VectorTable vectorTable;
+    @Autowired VectorStore vectorStore;
     @Autowired JdbcTemplate jdbc;
     @Autowired FakeEmbeddingModel model;
 
@@ -143,6 +148,7 @@ class IngestionIntegrationTest {
         assertThat(vectorTable.countChunks("password-policy")).isEqualTo(3).isEqualTo(result.chunkCount());
         assertThat(vectorTable.chunksOf("password-policy")).allSatisfy(c -> assertThat(c).containsEntry("version", 2));
         assertThat(manifest.find("password-policy")).get().extracting(ManifestEntry::version).isEqualTo(2);
+        assertThat(vectorTable.orphans()).isEmpty();
     }
 
     @Test
@@ -157,5 +163,33 @@ class IngestionIntegrationTest {
         assertThat(vectorTable.countChunks("password-policy")).isEqualTo(2);
         assertThat(vectorTable.chunksOf("password-policy")).allSatisfy(c -> assertThat(c).containsEntry("version", 1));
         assertThat(manifest.find("password-policy")).contains(before);
+    }
+
+    // ---------- Task 3: delete ----------
+
+    @Test
+    void deleteRemovesAllChunksAndSearchDoesNotFindThem() {
+        ingestion.ingestAll();
+
+        Map<String, Object> result = ingestion.delete("password-policy");
+
+        assertThat(result).containsEntry("deletedChunks", 2);
+        assertThat(vectorTable.countChunks("password-policy")).isZero();
+        assertThat(manifest.find("password-policy")).isEmpty();
+        List<Document> hits = vectorStore.similaritySearch(SearchRequest.builder()
+                .query("Passwords have at least 14 characters").topK(10).build());
+        assertThat(hits).noneMatch(d -> "password-policy".equals(d.getMetadata().get("doc_id")));
+        assertThat(vectorTable.orphans()).isEmpty();
+    }
+
+    @Test
+    void deletingAnUnknownDocumentIsSafe() {
+        ingestion.ingestAll();
+        int before = vectorTable.countAll();
+
+        assertThatThrownBy(() -> ingestion.delete("does-not-exist"))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Document 'does-not-exist' does not exist. Nothing was deleted.");
+        assertThat(vectorTable.countAll()).isEqualTo(before);
     }
 }
