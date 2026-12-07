@@ -14,6 +14,7 @@ import org.springframework.ai.document.DefaultContentFormatter;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -30,7 +31,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Task 1: ingests the PDFs of the resources folder into the vector store (with the manifest to skip unchanged files).
+ * Task 1-2: ingest and update the PDFs from the resources folder.
+ * The update of a document runs in ONE database transaction, so a reader sees
+ * either the old version or the new one, never a mix and never nothing.
  */
 @Service
 public class IngestionService {
@@ -47,17 +50,19 @@ public class IngestionService {
     private final VectorTable vectorTable;
     private final ManifestRepository manifest;
     private final IngestionLogRepository history;
+    private final TransactionTemplate tx;
     private final IngestProperties props;
     private final ReentrantLock writeLock = new ReentrantLock(); // one write operation at a time
 
     public IngestionService(PdfParser parser, VectorStore vectorStore, VectorTable vectorTable,
                             ManifestRepository manifest, IngestionLogRepository history,
-                            IngestProperties props) {
+                            TransactionTemplate tx, IngestProperties props) {
         this.parser = parser;
         this.vectorStore = vectorStore;
         this.vectorTable = vectorTable;
         this.manifest = manifest;
         this.history = history;
+        this.tx = tx;
         this.props = props;
     }
 
@@ -81,7 +86,7 @@ public class IngestionService {
         return ingest(resolve(fileName));
     }
 
-    // Task 1
+    // Task 1 + Task 2
     IngestResult ingest(Path file) {
         String source = file.getFileName().toString();
         String docId = DocumentIds.docId(source);
@@ -104,9 +109,7 @@ public class IngestionService {
             ManifestEntry entry = new ManifestEntry(docId, source, checksum, version, props.getEmbeddingModel(),
                     chunks.size(), Instant.now());
 
-            vectorTable.deleteChunks(docId); // old chunks of a changed file
-            vectorStore.add(chunks);         // embeddings are made here
-            manifest.upsert(entry);
+            tx.executeWithoutResult(status -> replaceChunks(docId, chunks, entry));
 
             String action = current.isEmpty() ? "INGESTED" : "UPDATED";
             log.info("{} {} as {} v{} ({} chunks, model {})", action, source, docId, version, chunks.size(),
@@ -121,6 +124,13 @@ public class IngestionService {
         } finally {
             writeLock.unlock();
         }
+    }
+
+    // delete old chunks + insert new ones + update manifest = one transaction (all or nothing)
+    private void replaceChunks(String docId, List<Document> chunks, ManifestEntry entry) {
+        vectorTable.deleteChunks(docId);
+        vectorStore.add(chunks); // embeddings are made here; if this fails, the delete above is rolled back
+        manifest.upsert(entry);
     }
 
     /** PDF -> pages -> chunks -> Spring AI Documents with all the metadata from the story. */
