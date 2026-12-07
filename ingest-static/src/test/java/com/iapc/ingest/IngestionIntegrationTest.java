@@ -1,10 +1,12 @@
 package com.iapc.ingest;
 
+import com.iapc.ingest.config.IngestProperties;
 import com.iapc.ingest.ingest.IngestResult;
 import com.iapc.ingest.ingest.IngestionService;
 import com.iapc.ingest.ingest.NotFoundException;
 import com.iapc.ingest.manifest.ManifestEntry;
 import com.iapc.ingest.manifest.ManifestRepository;
+import com.iapc.ingest.manifest.ReconciliationService;
 import com.iapc.ingest.vector.VectorTable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -73,15 +75,23 @@ class IngestionIntegrationTest {
     }
 
     @Autowired IngestionService ingestion;
+    @Autowired ReconciliationService reconciliation;
     @Autowired ManifestRepository manifest;
     @Autowired VectorTable vectorTable;
     @Autowired VectorStore vectorStore;
     @Autowired JdbcTemplate jdbc;
     @Autowired FakeEmbeddingModel model;
+    @Autowired IngestProperties props;
 
     @BeforeEach
     void reset() throws IOException {
         model.fail = false;
+        if (model.dims != 8) { // a re-index test changed the size, go back to 8
+            model.dims = 8;
+            props.setEmbeddingDimensions(8);
+            props.setEmbeddingModel("fake-8");
+            vectorTable.recreate(8);
+        }
         jdbc.update("delete from vector_store");
         jdbc.update("delete from ingestion_manifest");
         try (var files = Files.list(folder)) {
@@ -191,5 +201,65 @@ class IngestionIntegrationTest {
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Document 'does-not-exist' does not exist. Nothing was deleted.");
         assertThat(vectorTable.countAll()).isEqualTo(before);
+    }
+
+    // ---------- Task 4: manifest, reconcile, re-index ----------
+
+    @Test
+    void reconcileShowsZeroDriftAfterIngestion() {
+        ingestion.ingestAll();
+
+        Map<String, Object> report = reconciliation.reconcile();
+
+        assertThat(report).containsEntry("status", "OK").containsEntry("drift", 0);
+        assertThat(report.get("chunksInManifest")).isEqualTo(report.get("chunksInVectorStore"));
+        ManifestEntry e = manifest.find("password-policy").orElseThrow();
+        assertThat(e.embeddingModel()).isEqualTo("fake-8");
+        assertThat(e.checksum()).hasSize(64);
+        assertThat(e.ingestedAt()).isNotNull();
+    }
+
+    @Test
+    void reconcileFindsDriftWhenVectorsAreMissing() {
+        ingestion.ingestAll();
+        jdbc.update("delete from vector_store where metadata->>'doc_id' = 'password-policy' and metadata->>'chunk_index' = '1'");
+
+        Map<String, Object> report = reconciliation.reconcile();
+
+        assertThat(report).containsEntry("status", "DRIFT").containsEntry("drift", 1);
+    }
+
+    @Test
+    void reindexWithAnotherEmbeddingModel() {
+        ingestion.ingestAll();
+        int chunks = vectorTable.countAll();
+        model.dims = 16; // "new model" with another vector size
+        props.setEmbeddingDimensions(16);
+        props.setEmbeddingModel("fake-16");
+
+        List<IngestResult> results = ingestion.reindex();
+
+        assertThat(results).hasSize(3).extracting(IngestResult::action).containsOnly("REINDEXED");
+        assertThat(vectorTable.currentDimensions()).isEqualTo(16);
+        assertThat(vectorTable.countAll()).isEqualTo(chunks);
+        assertThat(manifest.findAll()).extracting(ManifestEntry::embeddingModel).containsOnly("fake-16");
+        assertThat(reconciliation.reconcile()).containsEntry("drift", 0);
+        assertThat(vectorStore.similaritySearch(SearchRequest.builder().query("MFA payroll").topK(1).build())).hasSize(1);
+    }
+
+    @Test
+    void failedReindexKeepsTheOldIndex() {
+        ingestion.ingestAll();
+        int chunks = vectorTable.countAll();
+        model.dims = 16;
+        props.setEmbeddingDimensions(16);
+        props.setEmbeddingModel("fake-16");
+        model.fail = true;
+
+        assertThatThrownBy(() -> ingestion.reindex()).hasMessageContaining("simulated");
+
+        assertThat(vectorTable.currentDimensions()).isEqualTo(8); // DROP TABLE was rolled back too
+        assertThat(vectorTable.countAll()).isEqualTo(chunks);
+        assertThat(manifest.findAll()).extracting(ManifestEntry::embeddingModel).containsOnly("fake-8");
     }
 }

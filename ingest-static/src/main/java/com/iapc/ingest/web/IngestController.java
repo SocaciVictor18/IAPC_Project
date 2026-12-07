@@ -3,8 +3,10 @@ package com.iapc.ingest.web;
 import com.iapc.ingest.ingest.IngestResult;
 import com.iapc.ingest.ingest.IngestionService;
 import com.iapc.ingest.ingest.NotFoundException;
+import com.iapc.ingest.manifest.IngestionLogRepository;
 import com.iapc.ingest.manifest.ManifestEntry;
 import com.iapc.ingest.manifest.ManifestRepository;
+import com.iapc.ingest.manifest.ReconciliationService;
 import com.iapc.ingest.vector.VectorTable;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
@@ -27,13 +29,19 @@ import java.util.Map;
 public class IngestController {
 
     private final IngestionService ingestion;
+    private final ReconciliationService reconciliation;
     private final ManifestRepository manifest;
+    private final IngestionLogRepository history;
     private final VectorTable vectorTable;
     private final VectorStore vectorStore;
 
-    public IngestController(IngestionService ingestion, ManifestRepository manifest, VectorTable vectorTable, VectorStore vectorStore) {
+    public IngestController(IngestionService ingestion, ReconciliationService reconciliation,
+                            ManifestRepository manifest, IngestionLogRepository history,
+                            VectorTable vectorTable, VectorStore vectorStore) {
         this.ingestion = ingestion;
+        this.reconciliation = reconciliation;
         this.manifest = manifest;
+        this.history = history;
         this.vectorTable = vectorTable;
         this.vectorStore = vectorStore;
     }
@@ -102,5 +110,22 @@ public class IngestController {
         List<Map<String, Object>> orphans = vectorTable.orphans();
         long count = orphans.stream().mapToLong(o -> ((Number) o.get("chunks")).longValue()).sum();
         return Map.of("orphanVectors", count, "details", orphans);
+    }
+
+    // ---- Task 4: manifest, reconcile, re-index ----
+
+    @GetMapping("/manifest/log")
+    public List<Map<String, Object>> log(@RequestParam(defaultValue = "50") int limit) {
+        return history.latest(Math.min(limit, 500));
+    }
+
+    @GetMapping("/maintenance/reconcile")
+    public Map<String, Object> reconcile() {
+        return reconciliation.reconcile();
+    }
+
+    @PostMapping("/maintenance/reindex")
+    public List<IngestResult> reindex() {
+        return ingestion.reindex();
     }
 }

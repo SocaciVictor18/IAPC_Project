@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Task 1-3: ingest, update and delete the PDFs from the resources folder.
+ * Task 1-4: ingest, update, delete and re-index the PDFs from the resources folder.
  * Every change of the vector store + manifest runs in ONE database transaction, so a reader sees
  * either the old version of a document or the new one, never a mix and never nothing.
  */
@@ -155,6 +155,65 @@ public class IngestionService {
             result.put("deletedChunks", removed);
             result.put("message", "Document '" + docId + "' deleted (" + removed + " chunks removed).");
             return result;
+        } finally {
+            writeLock.unlock();
+        }
+    }
+
+    // Task 4: re-embed all files with the embedding model that is configured now
+    public List<IngestResult> reindex() {
+        writeLock.lock();
+        try {
+            int dims = props.getEmbeddingDimensions();
+            String model = props.getEmbeddingModel();
+            Map<String, ManifestEntry> old = new HashMap<>();
+            manifest.findAll().forEach(e -> old.put(e.docId(), e));
+
+            // parse everything first, the transaction only writes
+            List<ManifestEntry> entries = new ArrayList<>();
+            List<List<Document>> docs = new ArrayList<>();
+            for (Path file : pdfFiles()) {
+                byte[] bytes = Files.readAllBytes(file);
+                String source = file.getFileName().toString();
+                String docId = DocumentIds.docId(source);
+                String checksum = DocumentIds.sha256(bytes);
+                ManifestEntry before = old.get(docId);
+                int version = before == null ? 1 : before.checksum().equals(checksum) ? before.version() : before.version() + 1;
+                List<Document> chunks = toDocuments(docId, source, checksum, version, bytes);
+                docs.add(chunks);
+                entries.add(new ManifestEntry(docId, source, checksum, version, model, chunks.size(), Instant.now()));
+            }
+
+            int oldDims = vectorTable.currentDimensions();
+            log.info("Re-index of {} documents with model {} ({} dims, table has {})", entries.size(), model, dims, oldDims);
+            // Postgres can roll back DDL too, so if anything fails the old table and manifest come back
+            tx.executeWithoutResult(status -> {
+                if (oldDims != dims) {
+                    vectorTable.recreate(dims); // other model size -> new vector(dims) column
+                } else {
+                    vectorTable.deleteAll();
+                }
+                manifest.deleteAll();
+                for (int i = 0; i < entries.size(); i++) {
+                    vectorStore.add(docs.get(i));
+                    manifest.upsert(entries.get(i));
+                }
+            });
+
+            List<IngestResult> results = new ArrayList<>();
+            for (ManifestEntry e : entries) {
+                history.add(e.docId(), e.source(), "REINDEXED", e.version(), e.checksum(), model, e.chunkCount(), null);
+                results.add(new IngestResult(e.docId(), e.source(), "REINDEXED", e.version(), e.chunkCount(),
+                        "Embedded with " + model));
+            }
+            log.info("Re-index finished: {} documents, {} chunks", entries.size(), vectorTable.countAll());
+            return results;
+        } catch (IOException e) {
+            throw fail(null, null, new UncheckedIOException("Cannot read the resources folder", e));
+        } catch (RuntimeException e) {
+            log.error("Re-index failed, the previous index is kept: {}", e.getMessage());
+            history.add(null, null, "REINDEX_FAILED", null, null, props.getEmbeddingModel(), null, e.getMessage());
+            throw e;
         } finally {
             writeLock.unlock();
         }

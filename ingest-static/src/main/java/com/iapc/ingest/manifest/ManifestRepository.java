@@ -44,4 +44,8 @@ public class ManifestRepository {
     public int delete(String docId) {
         return jdbc.update("delete from ingestion_manifest where doc_id = ?", docId);
     }
+
+    public void deleteAll() {
+        jdbc.update("delete from ingestion_manifest");
+    }
 }
