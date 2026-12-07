@@ -2,6 +2,7 @@ package com.iapc.ingest;
 
 import com.iapc.ingest.ingest.IngestResult;
 import com.iapc.ingest.ingest.IngestionService;
+import com.iapc.ingest.manifest.ManifestEntry;
 import com.iapc.ingest.manifest.ManifestRepository;
 import com.iapc.ingest.vector.VectorTable;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * End-to-end test of the 4 tasks on a real Postgres + pgvector (Testcontainers) with a fake embedding model.
@@ -122,5 +124,38 @@ class IngestionIntegrationTest {
 
         assertThat(results).filteredOn(r -> r.source().equals("broken.pdf")).extracting(IngestResult::action).containsExactly("FAILED");
         assertThat(manifest.findAll()).hasSize(3);
+    }
+
+    // ---------- Task 2: update ----------
+
+    @Test
+    void changedFileReplacesTheOldChunks() throws IOException {
+        ingestion.ingestAll();
+        Files.write(folder.resolve("password_policy.pdf"), TestPdfs.pdf(
+                "1. Passwords\nPasswords have at least 16 characters now.",
+                "2. Multi factor login\nMFA is required everywhere.",
+                "3. Lockout\nAccounts lock after 5 failed logins."));
+
+        IngestResult result = ingestion.ingestFile("password_policy.pdf");
+
+        assertThat(result.action()).isEqualTo("UPDATED");
+        assertThat(result.version()).isEqualTo(2);
+        assertThat(vectorTable.countChunks("password-policy")).isEqualTo(3).isEqualTo(result.chunkCount());
+        assertThat(vectorTable.chunksOf("password-policy")).allSatisfy(c -> assertThat(c).containsEntry("version", 2));
+        assertThat(manifest.find("password-policy")).get().extracting(ManifestEntry::version).isEqualTo(2);
+    }
+
+    @Test
+    void failureDuringUpdateKeepsThePreviousVersion() throws IOException {
+        ingestion.ingestAll();
+        ManifestEntry before = manifest.find("password-policy").orElseThrow();
+        Files.write(folder.resolve("password_policy.pdf"), TestPdfs.pdf("Totally new content."));
+        model.fail = true; // embedding API goes down in the middle of the update
+
+        assertThatThrownBy(() -> ingestion.ingestFile("password_policy.pdf")).hasMessageContaining("simulated");
+
+        assertThat(vectorTable.countChunks("password-policy")).isEqualTo(2);
+        assertThat(vectorTable.chunksOf("password-policy")).allSatisfy(c -> assertThat(c).containsEntry("version", 1));
+        assertThat(manifest.find("password-policy")).contains(before);
     }
 }
