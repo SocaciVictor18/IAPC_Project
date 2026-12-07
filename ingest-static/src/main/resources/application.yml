@@ -1,0 +1,65 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: ingest-static
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${POSTGRES_DB:ragdb}
+    username: ${POSTGRES_USER:rag}
+    password: ${POSTGRES_PASSWORD}
+  sql:
+    init:
+      mode: always            # creates the manifest and log tables from schema.sql
+  ai:
+    model:
+      embedding: ${EMBEDDING_PROVIDER:openai}   # openai | ollama
+      chat: none                                # this service only needs embeddings
+      image: none
+      audio.speech: none
+      audio.transcription: none
+      moderation: none
+    openai:
+      api-key: ${LLM_API_KEY:not-set}
+      embedding:
+        options:
+          model: ${EMBEDDING_MODEL:text-embedding-3-small}
+    ollama:
+      base-url: ${OLLAMA_URL:http://localhost:11434}
+      embedding:
+        options:
+          model: ${EMBEDDING_MODEL:text-embedding-3-small}
+      init:
+        pull-model-strategy: when_missing     # downloads the Ollama model the first time
+    vectorstore:
+      pgvector:
+        initialize-schema: true               # only ingest-static creates the vector_store table
+        table-name: vector_store
+        dimensions: ${EMBEDDING_DIMENSIONS:1536}
+        index-type: hnsw
+        distance-type: cosine-distance
+
+app:
+  resources-dir: ${APP_RESOURCES_DIR:./resources}
+  chunk-size: ${APP_CHUNK_SIZE:300}
+  chunk-overlap: ${APP_CHUNK_OVERLAP:50}
+  embedding-model: ${EMBEDDING_MODEL:text-embedding-3-small}
+  embedding-dimensions: ${EMBEDDING_DIMENSIONS:1536}
+  ingest-on-startup: ${APP_INGEST_ON_STARTUP:false}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints.web.exposure.include: health
+
+logging:
+  level:
+    org.apache.pdfbox: error     # PDFBox warns a lot about small font problems that do not matter

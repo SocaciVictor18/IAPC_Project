@@ -1,0 +1,15 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: eureka-server
+
+eureka:
+  client:
+    # standalone registry, it does not register with itself
+    register-with-eureka: false
+    fetch-registry: false
+
+management:
+  endpoints.web.exposure.include: health
