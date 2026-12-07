@@ -1,0 +1,422 @@
+=== 1. scope-roles v1 page 5 chunk 5 [3. Core Security Principles]
+3. Core Security Principles
+EAAlgorithm’s security program is based on well-established principles that guide every
+aspect of design, development, deployment, and operations.
+CIA Triad Diagram
+Confidentiality
+Integrity Availability
+Secure
+Information
+Confidentiality
+Confidentiality ensures sensitive data is not disclosed to unauthorized parties.
+• Enforce access control using the principle of least privilege.
+• Apply encryption to data in transit and at rest.
+• Implement strict approval processes for sharing confidential data.
+Example: Customer PII is encrypted in databases and only accessible by applications
+through secure APIs.
+Integrity
+Integrity ensures that information remains accurate and unaltered.
+• Use hashing and digital signatures to validate data integrity.
+• Implement change management controls for production systems.
+• Require peer reviews for all code changes.
+Example: Git commit signing ensures authenticity of code contributors.
+Availability
+Availability ensures systems are accessible to authorized users when needed.
+• Use redundancy and failover systems for critical applications.
+• Apply monitoring and automated alerting for uptime guarantees.
+• Regularly test disaster recovery and business continuity plans.
+Example: Redundant load balancers prevent outages in case of node failure.
+
+=== 2. scope-roles v1 page 6 chunk 6 [3. Core Security Principles]
+Least Privilege
+Users, applications, and services should operate with the minimum permissions necessary.
+• Role-based access controls (RBAC) applied at every layer.
+• Periodic review of user permissions and service accounts.
+• Remove or disable unused accounts promptly.
+Defense in Depth
+Multiple layers of controls reduce the risk of a single point of failure.
+Data
+Applications
+Networks
+Policies & Users
+• Firewalls, intrusion detection systems, and endpoint protection deployed together.
+• Authentication + encryption + monitoring in layered approach.
+Example: Even if a VPN is compromised, MFA and endpoint antivirus still provide
+barriers.
+Fail Securely
+When systems fail, they must not expose sensitive data or create insecure states.
+• Applications should return generic error messages without stack traces.
+• Authentication systems should lock out after failed attempts.
+• System outages should not bypass security checks.
+
+=== 3. access-control-matrix v1 page 1 chunk 0 []
+Access Control Matrix and Review Schedule
+This document lists who may access each system and how often access is reviewed.
+1. System access by role
+2. Access review schedule
+Access that is no longer needed must be removed within 24 hours after a role change. Accounts of employees
+who leave the company are disabled on their last working day.
+System Employee Security Team Administrator
+Email and calendar Read and write Read and write Full access
+Source code repository No access Read only Full access
+Production database No access Read only with approval Full access with MFA
+Customer support portal Read only Read only Full access
+Payroll system No access No access Full access with MFA
+Data classification Review frequency Reviewer
+Public Yearly Team lead
+Internal Every six months Team lead
+Confidential Quarterly Security Team
+Restricted Monthly Security Team and data owner
+
+=== 4. updatecycle-checklist v1 page 3 chunk 2 [2. Quick Security Checklist]
+2. Quick Security Checklist
+The following checklist provides employees with simple rules to ensure daily compliance.
+Core Checklist
+Category Key Actions
+Authentication MFA enabled on all accounts, strong passwords
+managed via vault.
+Data Security Encrypt data at rest (AES-256) and in transit
+(TLS 1.2+).
+Devices Company laptops encrypted, screen lock after 5
+minutes idle.
+Development Secrets excluded from code; scans (SAST/DAST)
+run in CI/CD.
+Monitoring Logs centrally collected and alerts configured.
+Incident Response Report incidents immediately via #security-alerts
+or email.
+Daily / Weekly / Monthly Checklist
+Daily Weekly Monthly
+Lock workstation
+when away
+Review security alerts Apply OS and software patches
+Check email for phishing attempts
+Back up project files Rotate API
+keys/tokens
+Use only approved
+tools
+Verify access logs Test incident response
+drills
+
+=== 5. updatecycle-checklist v1 page 1 chunk 0 []
+EAAlgorithm Internal Security
+Handbook
+Version 1.0
+Confidential – Internal Use Only
+1. Review & Update Cycle
+This handbook is a living document. To remain effective, it must be regularly reviewed,
+updated, and communicated to all employees.
+Frequency
+• Quarterly Review – Formal review of all policies by the Security Team.
+• Event-Driven Review – Triggered after incidents, audits, or regulatory changes.
+• Annual Audit Alignment – Ensures policies reflect compliance requirements
+(ISO, SOC2, GDPR).
+Roles & Responsibilities
+Role Responsibility Example Actions
+Executive Leadership
+Approves policy
+changes
+Signs off on new access policies.
+Security Team Drafts updates, runs
+reviews
+Incorporates lessons from incidents, ensures compliance mapping.
+IT/DevOps Implements technical
+controls
+Updates CI/CD pipeline to reflect new standards.
+All Employees Follow latest handbook
+Attend refresher training, acknowledge changes.
+RACI Matrix (Review Process)
+Activity Security Team Exec Leadership IT/DevOps Employees
+Draft Update R A C I
+Approve Changes C A I I
+Implement Controls C I R I
+Communicate Updates
+R A C I
+
+=== 6. authentication-datahandling v1 page 3 chunk 3 [2. Data Handling & Privacy]
+• Transfer: Sensitive data must not be shared via personal email or external cloud
+services.
+Privacy Compliance
+• GDPR: Customer PII from EU residents must follow GDPR principles of data
+minimization and lawful processing.
+• Data Retention: Data must only be kept as long as necessary for business or
+legal reasons.
+• Right to Erasure: Requests to delete personal data must be fulfilled promptly.
+• Data Breach Notification: All breaches involving PII must be reported to regulators and impacted customers within legal timelines.
+
+=== 7. policy-incidentmanagement v1 page 1 chunk 0 []
+EAAlgorithm Internal Security
+Handbook
+Version 1.0
+Confidential – Internal Use Only
+1. Acceptable Use Policy (AUP)
+The Acceptable Use Policy establishes clear rules for using EAAlgorithm resources responsibly. All employees and contractors must comply with the following requirements:
+Device Security
+• Company laptops and mobile devices must be encrypted and protected with MFA
+or strong passcodes.
+• Employees must lock devices when unattended and enable automatic screen locks.
+• Lost or stolen devices must be reported immediately to the Security Team.
+Software and Applications
+• Do not install unapproved software, browser extensions, or plugins on company
+systems.
+• Only use licensed and authorized software from approved repositories.
+• All updates and patches must be applied promptly.
+Internet and Email Usage
+• Internet usage must not violate laws, infringe intellectual property, or expose the
+company to reputational or legal risks.
+• Do not use personal email accounts for business purposes.
+• Phishing emails or suspicious links must be reported immediately.
+Social Media and Communications
+• Do not share internal or customer information on public forums or social media.
+• Respect confidentiality agreements at all times.
+• Use professional, respectful language in all company communications.
+
+=== 8. compliance-responsibilities v1 page 2 chunk 1 [1. Compliance & Framework Alignment]
+SOC 2 Security, Availability, Confidentiality, Privacy
+Access logs reviewed weekly;
+availability SLAs enforced; customer data encrypted; privacy
+policies published and audited.
+GDPR Data minimization, lawful
+processing, consent management
+Data classification system; restricted access to PII; Data Protection Officer (DPO) role assigned; customer consent tracking
+integrated into apps.
+Compliance Lifecycle
+Review Cycle
+• Policies and controls are reviewed quarterly by the Security Team.
+• Alignment is reassessed after major incidents, audits, or regulatory changes.
+• External audits (SOC 2, ISO certification) scheduled annually.
+Note: Compliance is not a one-time milestone. It requires continuous monitoring,
+adaptation, and organizational commitment.
+
+=== 9. compliance-responsibilities v1 page 4 chunk 3 [2. Employee Security Responsibilities]
+Visual Reminder: Shared Responsibility
+All Employees
+Security Team IT/DevOps
+EAAlgorithm Security Posture
+Quick Checklist
+• MFA enabled on all logins.
+• Secrets stored in vaults, not in code.
+• Lock screen before leaving desk.
+• Report suspicious emails within 15 minutes.
+• Encrypt and back up critical files.
+EAAlgorithm Security Handbook v1.0
+
+=== 10. updatecycle-checklist v1 page 2 chunk 1 [R A C I]
+Review Lifecycle Diagram
+Draft Updates
+Review by Security Team
+Approval by Leadership
+Publish to Wiki
+Employee Training
+Monitor & Feedback
+Key Point: Continuous improvement means feedback always loops back into drafting
+the next version.
+
+=== 11. policy-incidentmanagement v1 page 4 chunk 3 [2. Incident Response & Management]
+Roles in Incident Response
+• Employees – Report suspicious activities promptly.
+• IT/DevOps – Contain and remediate technical issues.
+• Security Team – Lead investigations, coordinate with stakeholders, and document
+findings.
+• Executives – Communicate externally, oversee regulatory compliance, and approve
+strategic actions.
+Post-Incident Improvements
+• Conduct post-mortem reviews and document lessons learned.
+• Update security policies, playbooks, and detection rules.
+• Train staff on newly observed attack vectors.
+EAAlgorithm Security Handbook v1.0
+
+=== 12. security-newsletter-two-columns v1 page 1 chunk 0 []
+Security Newsletter - Winter Edition
+Phishing season is here
+During the holidays attackers send fake delivery
+notices and gift card offers. Never enter your
+company password on a page you opened from an
+email link. Report every suspicious message to the
+security alerts channel within 15 minutes. The
+Security Team checks each report and blocks the
+sender for the whole company.
+New password manager
+From January every employee uses the approved
+password manager. It creates a unique password of
+at least 16 characters for each system. Shared
+spreadsheets with passwords must be deleted before
+the end of the month. Ask the IT service desk if you
+need help moving your existing passwords.
+Travelling with a laptop
+Keep your laptop with you at airports and never leave
+it in a parked car. Use the company VPN on hotel
+and airport networks. If the laptop is lost or stolen,
+call the service desk within one hour so it can be
+wiped remotely.
+Backups you can trust
+Important files must be saved in the company cloud
+storage, not only on the laptop. The cloud storage
+keeps 30 days of versions, so files hit by ransomware
+can be restored. IT tests a full restore of the main
+systems every quarter.
+Clean desk reminder
+Lock your screen every time you leave your desk.
+
+=== 13. scope-roles v1 page 4 chunk 4 [2. Roles and Responsibilities]
+RACI Responsibility Matrix
+gray!20 Task Executives Security
+Team
+IT/DevOps Developers
+Define policies A R C C
+Incident response
+C A/R R C
+Infrastructure
+hardening
+C C A/R C
+Secure coding C C C A/R
+Employee training
+A R C C
+Legend: A = Accountable, R = Responsible, C = Consulted
+Diagram: Security Governance Structure
+Executive Leadership
+Security Team IT/DevOps Teams Developers
+All Employees
+
+=== 14. authentication-datahandling v1 page 1 chunk 0 []
+EAAlgorithm Internal Security
+Handbook
+Version 1.0
+Confidential – Internal Use Only
+1. Password & Authentication Requirements
+Strong authentication practices are critical to preventing unauthorized access. EAAlgorithm enforces strict password and identity management controls to reduce the risk of
+compromise.
+General Requirements
+• Multi-Factor Authentication (MFA) is mandatory for all accounts accessing company systems, cloud platforms, or sensitive data.
+• Passwords must be a minimum of 12 characters and contain uppercase, lowercase,
+numbers, and symbols.
+• Password reuse across company systems is strictly prohibited.
+• Service accounts must use API keys, certificates, or tokens instead of static passwords.
+• Shared accounts are prohibited except where explicitly approved by the Security
+Team.
+Password Management
+• All employees must use an approved password manager (e.g., Bitwarden, 1Password).
+• Default vendor passwords must be changed immediately upon deployment.
+• Passwords must never be stored in plaintext, spreadsheets, or source code repositories.
+• Temporary passwords (e.g., for new employees) must expire upon first login.
+Authentication Best Practices
+• Enforce adaptive MFA (step-up authentication) for sensitive actions such as financial transactions or accessing production systems.
+• Single Sign-On (SSO) with centralized identity providers (Okta, Azure AD, or
+Google Workspace) must be used for consistency.
+
+=== 15. scope-roles v1 page 3 chunk 3 [2. Roles and Responsibilities]
+2. Roles and Responsibilities
+Security is a shared responsibility across the organization. Every role contributes to
+protecting information assets. Below we outline key responsibilities for major stakeholder
+groups.
+Executive Leadership
+• Approve and fund security initiatives.
+• Set the overall “tone from the top” regarding security culture.
+• Review quarterly risk assessments and compliance reports.
+Security Team
+• Define and update company-wide security standards.
+• Conduct security awareness training and phishing simulations.
+• Monitor systems, detect anomalies, and respond to incidents.
+• Lead vulnerability management and penetration testing programs.
+IT and DevOps Teams
+• Configure and maintain secure infrastructure.
+• Enforce access controls, network segmentation, and patch management.
+• Ensure CI/CD pipelines integrate automated security testing.
+Developers
+• Follow secure coding practices aligned with OWASP guidelines.
+• Conduct peer reviews and resolve identified vulnerabilities.
+• Ensure all dependencies are reviewed and approved.
+All Employees
+• Complete mandatory security training annually.
+• Use MFA and secure passwords for all accounts.
+• Report suspicious activity immediately via Slack #security-alerts or security@eaalgorithm.com.
+
+=== 16. authentication-datahandling v1 page 5 chunk 5 [2. Data Handling & Privacy]
+• Encrypt restricted and confidential data at all times.
+• Review access permissions quarterly.
+• Follow retention policies to minimize unnecessary storage.
+• Dispose of data securely using wiping or shredding.
+EAAlgorithm Security Handbook v1.0
+
+=== 17. secure-development v1 page 2 chunk 1 [1. Secure Development & Technology Practices]
+Threat Modeling
+Threat modeling ensures that security risks are identified early in the design phase. EAAlgorithm uses the STRIDE methodology:
+• Spoofing – Impersonating identities.
+• Tampering – Modifying data or code.
+• Repudiation – Denying actions without accountability.
+• Information Disclosure – Leaking sensitive data.
+• Denial of Service – Interrupting service availability.
+• Elevation of Privilege – Gaining unauthorized access.
+Diagram: Threat Modeling Process
+1. Identify Assets
+2. Create Data Flow Diagrams
+3. Identify Threats (STRIDE)
+4. Define Mitigations
+5. Validate Controls
+
+=== 18. compliance-responsibilities v1 page 1 chunk 0 []
+EAAlgorithm Internal Security
+Handbook
+Version 1.0
+Confidential – Internal Use Only
+1. Compliance & Framework Alignment
+EAAlgorithm aligns its security practices with industry-recognized frameworks and regulatory requirements to ensure credibility, customer trust, and compliance with global
+standards.
+Frameworks Overview
+• ISO/IEC 27032 – Provides guidance on cybersecurity management, incident handling, and stakeholder collaboration.
+• NIST Cybersecurity Framework (CSF) – Defines the five security functions
+(Identify, Protect, Detect, Respond, Recover).
+• SOC 2 – Trust Service Criteria focusing on security, availability, confidentiality,
+and privacy of customer data.
+• GDPR – Regulation protecting personal data of EU citizens, ensuring lawful processing and transparency.
+Framework-to-Practice Mapping at EAAlgorithm
+Framework Key Requirements EAAlgorithm Implementation
+ISO/IEC 27032 Incident response planning,
+cyber threat monitoring,
+stakeholder collaboration
+Dedicated Incident Response
+Plan; use of Slack #securityalerts; quarterly incident simulation exercises.
+NIST CSF Identify, Protect, Detect,
+Respond, Recover
+Asset inventory maintained;
+MFA and access control enforced;
+SIEM monitoring and alerting;
+playbooks for response and
+recovery.
+
+=== 19. scope-roles v1 page 1 chunk 0 []
+EAAlgorithm Internal Security
+Handbook
+Version 1.0
+Confidential – Internal Use Only
+1. Purpose and Scope
+The purpose of this handbook is to establish a common framework for information security
+practices within EAAlgorithm. It ensures the confidentiality, integrity, and availability
+(CIA) of our systems, applications, and data, while providing employees with clear rules,
+responsibilities, and best practices.
+Background
+EAAlgorithm operates in a highly connected digital environment. Customers, partners,
+and regulators expect the organization to manage risks related to sensitive data and
+intellectual property. As cyber threats continue to evolve, a strong internal security
+framework is essential not only for compliance but also for maintaining trust and business
+resilience.
+Objectives
+The primary objectives of this handbook are:
+1. To define baseline security expectations for all employees.
+2. To provide technical and operational guidance across the software lifecycle.
+3. To protect sensitive and proprietary data from unauthorized disclosure.
+4. To ensure compliance with industry standards (ISO/IEC 27032, NIST CSF, GDPR,
+SOC 2).
+5. To strengthen incident response capabilities and reduce recovery time.
+Scope of Application
+This handbook applies to:
+• All EAAlgorithm employees, contractors, and temporary staff.
+• All devices that connect to EAAlgorithm systems, whether company-issued or
+BYOD (Bring Your Own Device).
+• All internal applications, SaaS platforms, and infrastructure services.
+
+=== 20. scope-roles v1 page 1 chunk 1 [1. Purpose and Scope]
+• All devices that connect to EAAlgorithm systems, whether company-issued or
+BYOD (Bring Your Own Device).
+• All internal applications, SaaS platforms, and infrastructure services.
+• All customer, partner, and internal data stored, processed, or transmitted by EAAlgorithm systems.
+

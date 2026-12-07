@@ -1,0 +1,14 @@
+### v1
+{"docId":"demo-update","source":"demo_update.pdf","action":"INGESTED","version":1,"chunkCount":2,"message":"New document"}
+### changed file -> v2
+{"docId":"demo-update","source":"demo_update.pdf","action":"UPDATED","version":2,"chunkCount":3,"message":"Changed file, version 1 replaced"}
+### same file again -> SKIPPED
+{"docId":"demo-update","source":"demo_update.pdf","action":"SKIPPED","version":2,"chunkCount":3,"message":"File unchanged, nothing to do"}
+### chunks after update (all version 2)
+0 v2 page 1 1. Remote work rules | Use the VPN on every public network and at home.
+1 v2 page 2 2. Devices | Company laptops are encrypted.
+2 v2 page 3 3. Printing | Do not print customer data at home.
+### orphans
+{"orphanVectors":0,"details":[]}
+### cleanup
+{"docId":"demo-update","deletedChunks":3,"message":"Document 'demo-update' deleted (3 chunks removed)."}

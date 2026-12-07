@@ -1,0 +1,112 @@
+### ingest-static restarted with EMBEDDING_MODEL=all-minilm, EMBEDDING_DIMENSIONS=384
+### reconcile before re-index (expect DIMENSIONS drift)
+{
+    "status": "DRIFT",
+    "drift": 1,
+    "documentsInManifest": 8,
+    "documentsInVectorStore": 8,
+    "chunksInManifest": 38,
+    "chunksInVectorStore": 38,
+    "problems": [
+        {
+            "type": "DIMENSIONS",
+            "docId": "*",
+            "details": "vector_store has vector(768) but the configured model has 384 -> run the re-index"
+        }
+    ],
+    "filesNotIndexedYet": []
+}
+Drift found!
+
+### POST /api/maintenance/reindex
+[
+    {
+        "docId": "access-control-matrix",
+        "source": "access_control_matrix.pdf",
+        "action": "REINDEXED",
+        "version": 1,
+        "chunkCount": 1,
+        "message": "Embedded with all-minilm"
+    },
+    {
+        "docId": "authentication-datahandling",
+        "source": "authentication_datahandling.pdf",
+        "action": "REINDEXED",
+        "version": 1,
+        "chunkCount": 6,
+        "message": "Embedded with all-minilm"
+    },
+    {
+        "docId": "compliance-responsibilities",
+        "source": "compliance_responsibilities.pdf",
+        "action": "REINDEXED",
+        "version": 1,
+        "chunkCount": 4,
+        "message": "Embedded with all-minilm"
+    },
+    {
+        "docId": "policy-incidentmanagement",
+        "source": "policy_incidentmanagement.pdf",
+        "action": "REINDEXED",
+        "version": 1,
+        "chunkCount": 4,
+        "message": "Embedded with all-minilm"
+    },
+    {
+        "docId": "scope-roles",
+        "source": "scope_roles.pdf",
+        "action": "REINDEXED",
+        "version": 1,
+        "chunkCount": 9,
+        "message": "Embedded with all-minilm"
+    },
+    {
+        "docId": "secure-development",
+        "source": "secure_development.pdf",
+        "action": "REINDEXED",
+        "version": 1,
+        "chunkCount": 7,
+        "message": "Embedded with all-minilm"
+    },
+    {
+        "docId": "security-newsletter-two-columns",
+        "source": "security_newsletter_two_columns.pdf",
+        "action": "REINDEXED",
+        "version": 1,
+        "chunkCount": 3,
+        "message": "Embedded with all-minilm"
+    },
+    {
+        "docId": "updatecycle-checklist",
+        "source": "updatecycle_checklist.pdf",
+        "action": "REINDEXED",
+        "version": 1,
+        "chunkCount": 4,
+        "message": "Embedded with all-minilm"
+    }
+]
+### reconcile after re-index
+{
+    "status": "OK",
+    "drift": 0,
+    "documentsInManifest": 8,
+    "documentsInVectorStore": 8,
+    "chunksInManifest": 38,
+    "chunksInVectorStore": 38,
+    "problems": [],
+    "filesNotIndexedYet": []
+}
+Zero drift.
+
+### manifest (embedding_model per document)
+access-control-matrix v1 all-minilm 1 chunks
+authentication-datahandling v1 all-minilm 6 chunks
+compliance-responsibilities v1 all-minilm 4 chunks
+policy-incidentmanagement v1 all-minilm 4 chunks
+scope-roles v1 all-minilm 9 chunks
+secure-development v1 all-minilm 7 chunks
+security-newsletter-two-columns v1 all-minilm 3 chunks
+updatecycle-checklist v1 all-minilm 4 chunks
+### search still works with the new model
+0.505 security-newsletter-two-columns page 1
+0.344 security-newsletter-two-columns page 1
