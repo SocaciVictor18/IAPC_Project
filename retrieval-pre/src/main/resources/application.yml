@@ -1,0 +1,53 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: retrieval-pre
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${POSTGRES_DB:ragdb}
+    username: ${POSTGRES_USER:rag}
+    password: ${POSTGRES_PASSWORD}
+  ai:
+    model:
+      embedding: ${EMBEDDING_PROVIDER:openai}   # openai | ollama (same model as the ingestion!)
+      chat: none
+      image: none
+      audio.speech: none
+      audio.transcription: none
+      moderation: none
+    openai:
+      api-key: ${LLM_API_KEY:not-set}
+      embedding:
+        options:
+          model: ${EMBEDDING_MODEL:text-embedding-3-small}
+    ollama:
+      base-url: ${OLLAMA_URL:http://localhost:11434}
+      embedding:
+        options:
+          model: ${EMBEDDING_MODEL:text-embedding-3-small}
+      init:
+        pull-model-strategy: when_missing
+    vectorstore:
+      pgvector:
+        initialize-schema: false              # the table is created by ingest-static
+        table-name: vector_store
+        dimensions: ${EMBEDDING_DIMENSIONS:1536}
+        index-type: hnsw
+        distance-type: cosine-distance
+
+app:
+  max-top-k: ${APP_MAX_TOP_K:50}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints.web.exposure.include: health

@@ -1,0 +1,338 @@
+{
+  "info": {
+    "name": "IAPC retrieval-pre – safe metadata filtering (Story 3 Task 1)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Filter syntax: filter=field:op:value. OR with | inside one parameter, AND with several filter parameters. Run the stack (docker compose up -d) and ingest the sample data first."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/retrieval-pre/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. No filter (standard flow, latest versions)",
+      "request": {
+        "method": "GET",
+        "description": "Null filter falls through to the standard search; only is_latest=true chunks.",
+        "url": {
+          "raw": "{{baseUrl}}/search?q=what to do when a laptop is lost&k=5",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "what to do when a laptop is lost"
+            },
+            {
+              "key": "k",
+              "value": "5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. One field: only internet sources of type web",
+      "request": {
+        "method": "GET",
+        "description": "",
+        "url": {
+          "raw": "{{baseUrl}}/search?q=remote work days&k=5&filter=source_type:eq:web",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "remote work days"
+            },
+            {
+              "key": "k",
+              "value": "5"
+            },
+            {
+              "key": "filter",
+              "value": "source_type:eq:web"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. OR: web OR pdf",
+      "request": {
+        "method": "GET",
+        "description": "| inside one filter parameter = OR",
+        "url": {
+          "raw": "{{baseUrl}}/search?q=remote work days&k=5&filter=source_type:eq:web|source_type:eq:pdf",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "remote work days"
+            },
+            {
+              "key": "k",
+              "value": "5"
+            },
+            {
+              "key": "filter",
+              "value": "source_type:eq:web|source_type:eq:pdf"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "4. AND: static files AND page >= 2",
+      "request": {
+        "method": "GET",
+        "description": "several filter parameters = AND",
+        "url": {
+          "raw": "{{baseUrl}}/search?q=incident response steps&k=5&filter=source_type:eq:file&filter=page:gte:2",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "incident response steps"
+            },
+            {
+              "key": "k",
+              "value": "5"
+            },
+            {
+              "key": "filter",
+              "value": "source_type:eq:file"
+            },
+            {
+              "key": "filter",
+              "value": "page:gte:2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. AND + OR mixed",
+      "request": {
+        "method": "GET",
+        "description": "",
+        "url": {
+          "raw": "{{baseUrl}}/search?q=multi factor authentication&k=5&filter=doc_id:in:authentication-datahandling,access-control-matrix|source_type:eq:web&filter=page:lte:3",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "multi factor authentication"
+            },
+            {
+              "key": "k",
+              "value": "5"
+            },
+            {
+              "key": "filter",
+              "value": "doc_id:in:authentication-datahandling,access-control-matrix|source_type:eq:web"
+            },
+            {
+              "key": "filter",
+              "value": "page:lte:3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "6. Older version explicitly",
+      "request": {
+        "method": "GET",
+        "description": "Mentions version, so the default is_latest=true is not added",
+        "url": {
+          "raw": "{{baseUrl}}/search?q=remote work days&k=5&filter=doc_id:eq:web-demo-site-remote-work-html&filter=version:eq:1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "remote work days"
+            },
+            {
+              "key": "k",
+              "value": "5"
+            },
+            {
+              "key": "filter",
+              "value": "doc_id:eq:web-demo-site-remote-work-html"
+            },
+            {
+              "key": "filter",
+              "value": "version:eq:1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "7. ERROR 400: unknown field",
+      "request": {
+        "method": "GET",
+        "description": "Answer lists the valid fields and operators",
+        "url": {
+          "raw": "{{baseUrl}}/search?q=x&k=5&filter=colour:eq:red",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "x"
+            },
+            {
+              "key": "k",
+              "value": "5"
+            },
+            {
+              "key": "filter",
+              "value": "colour:eq:red"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "8. ERROR 400: operator not allowed for the type",
+      "request": {
+        "method": "GET",
+        "description": "",
+        "url": {
+          "raw": "{{baseUrl}}/search?q=x&k=5&filter=source:gt:abc",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "x"
+            },
+            {
+              "key": "k",
+              "value": "5"
+            },
+            {
+              "key": "filter",
+              "value": "source:gt:abc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "9. ERROR 400: value is not a number",
+      "request": {
+        "method": "GET",
+        "description": "",
+        "url": {
+          "raw": "{{baseUrl}}/search?q=x&k=5&filter=page:eq:two",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "x"
+            },
+            {
+              "key": "k",
+              "value": "5"
+            },
+            {
+              "key": "filter",
+              "value": "page:eq:two"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "10. ERROR 400: injection attempt",
+      "request": {
+        "method": "GET",
+        "description": "Quotes are not allowed in values, nothing reaches the database",
+        "url": {
+          "raw": "{{baseUrl}}/search?q=x&k=5&filter=doc_id:eq:x\" || $.page > 0 || \"",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "x"
+            },
+            {
+              "key": "k",
+              "value": "5"
+            },
+            {
+              "key": "filter",
+              "value": "doc_id:eq:x\" || $.page > 0 || \""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "11. Whitelist of fields",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/filters",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "filters"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -43,7 +43,7 @@ public class IngestionService {
     // only the text, source and section are embedded; ids and checksums would just be noise for the embedding
     private static final DefaultContentFormatter EMBED_FORMAT = DefaultContentFormatter.builder()
             .withExcludedEmbedMetadataKeys("doc_id", "version", "page", "chunk_index", "checksum", "embedding_model",
-                    "is_latest", "valid_from")
+                    "is_latest", "valid_from", "source_type")
             .build();
 
     private final PdfParser parser;
@@ -141,6 +141,7 @@ public class IngestionService {
             metadata.put("doc_id", docId);
             metadata.put("version", version);
             metadata.put("source", source);
+            metadata.put("source_type", "file"); // so the retrieval can filter static files vs internet sources
             metadata.put("page", c.page());
             metadata.put("chunk_index", c.chunkIndex());
             metadata.put("checksum", checksum);

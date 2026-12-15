@@ -23,6 +23,7 @@
         <module>api-gateway</module>
         <module>ingest-static</module>
         <module>ingest-dynamic</module>
+        <module>retrieval-pre</module>
     </modules>
 
     <properties>

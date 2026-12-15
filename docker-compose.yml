@@ -89,6 +89,20 @@ services:
       <<: *healthcheck
       test: ["CMD", "curl", "-fs", "http://localhost:8082/actuator/health"]
 
+  # Story 3: filters + query normalization + similarity search (reads the vector_store table)
+  retrieval-pre:
+    build: { context: ., args: { MODULE: retrieval-pre } }
+    image: rag-platform/retrieval-pre:latest
+    restart: unless-stopped
+    mem_limit: 768m
+    depends_on:
+      ingest-static: { condition: service_healthy }
+    environment:
+      <<: *embedding-env
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fs", "http://localhost:8083/actuator/health"]
+
   # A small local web site for the Story 2 demo: change ./demo-site/remote-work.html to get a new version.
   # Inside the network it is http://demo-site/remote-work.html (no public port).
   demo-site:
