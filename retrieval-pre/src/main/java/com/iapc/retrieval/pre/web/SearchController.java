@@ -1,6 +1,8 @@
 package com.iapc.retrieval.pre.web;
 
 import com.iapc.retrieval.pre.filter.FilterFields;
+import com.iapc.retrieval.pre.query.NormalizedQuery;
+import com.iapc.retrieval.pre.query.QueryNormalizer;
 import com.iapc.retrieval.pre.search.SearchService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,9 +18,11 @@ import java.util.Map;
 public class SearchController {
 
     private final SearchService search;
+    private final QueryNormalizer normalizer;
 
-    public SearchController(SearchService search) {
+    public SearchController(SearchService search, QueryNormalizer normalizer) {
         this.search = search;
+        this.normalizer = normalizer;
     }
 
     /**
@@ -29,6 +33,12 @@ public class SearchController {
     public SearchService.SearchResponse search(@RequestParam String q, @RequestParam(defaultValue = "5") int k,
                                                @RequestParam(required = false) List<String> filter) {
         return search.search(q, k, filter);
+    }
+
+    /** Story 3 Task 2: only the normalization, to see what happens to a question. */
+    @GetMapping("/normalize")
+    public NormalizedQuery normalize(@RequestParam String q) {
+        return normalizer.normalize(q);
     }
 
     /** The whitelist, so a client can see what it may filter on. */

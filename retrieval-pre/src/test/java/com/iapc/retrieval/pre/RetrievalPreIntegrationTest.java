@@ -136,4 +136,22 @@ class RetrievalPreIntegrationTest {
                 .andExpect(jsonPath("$.filter").value("(source_type eq web OR source_type eq pdf) AND page gte 1"))
                 .andExpect(jsonPath("$.hits.length()").value(2));
     }
+
+    // ---------- Task 2: query normalization ----------
+
+    @Test
+    void theNormalizedQueryIsSearchedAndTheOriginalIsKept() throws Exception {
+        mvc.perform(get("/api/search").param("q", "  Hi, please tell me about   passwords???  "))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.originalQuery").value("  Hi, please tell me about   passwords???  "))
+                .andExpect(jsonPath("$.query").value("about passwords"))
+                .andExpect(jsonPath("$.normalization").isArray())
+                .andExpect(jsonPath("$.hits.length()").value(4));
+    }
+
+    @Test
+    void aQueryWithNothingLeftIsRefused() throws Exception {
+        mvc.perform(get("/api/search").param("q", " ?!? "))
+                .andExpect(status().isBadRequest());
+    }
 }
