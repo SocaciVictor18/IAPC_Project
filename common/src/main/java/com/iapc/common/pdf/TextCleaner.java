@@ -1,4 +1,4 @@
-package com.iapc.ingest.pdf;
+package com.iapc.common.pdf;
 
 import java.text.Normalizer;
 import java.util.ArrayList;

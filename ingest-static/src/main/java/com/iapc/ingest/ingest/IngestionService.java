@@ -1,9 +1,10 @@
 package com.iapc.ingest.ingest;
 
-import com.iapc.ingest.chunking.Chunk;
-import com.iapc.ingest.chunking.StructureAwareChunker;
+import com.iapc.common.DocumentIds;
+import com.iapc.common.chunking.Chunk;
+import com.iapc.common.chunking.StructureAwareChunker;
 import com.iapc.ingest.config.IngestProperties;
-import com.iapc.ingest.pdf.PdfParser;
+import com.iapc.common.pdf.PdfParser;
 import com.iapc.ingest.registry.DocumentRepository;
 import com.iapc.ingest.registry.StoredDocument;
 import com.iapc.ingest.vector.VectorTable;

@@ -1,4 +1,4 @@
-# One Dockerfile for the 3 services:  docker build --build-arg MODULE=ingest-static .
+# One Dockerfile for all services:  docker build --build-arg MODULE=ingest-static .
 # Stage 1 builds all modules with Maven, stage 2 keeps only the jar of one module on a Java 21 JRE.
 
 FROM maven:3.9-eclipse-temurin-21 AS build

@@ -1,7 +1,20 @@
 # Story 1 stack:  create .env (see README, "Run it")   then   docker compose up -d --build
-# Only the gateway (8080) is public. Eureka and Postgres are bound to 127.0.0.1, ingest-static has no port at all.
+# Only the gateway (8080) is public. Eureka and Postgres are bound to 127.0.0.1, the services have no port at all.
 
 name: rag-platform
+
+# what every service that embeds text needs
+x-embedding-env: &embedding-env
+  DB_HOST: pgvector
+  POSTGRES_DB: ${POSTGRES_DB:-ragdb}
+  POSTGRES_USER: ${POSTGRES_USER:-rag}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  EUREKA_URL: http://eureka-server:8761/eureka/
+  EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-openai}
+  EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+  EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
+  LLM_API_KEY: ${LLM_API_KEY:-not-set}
+  OLLAMA_URL: http://ollama:11434
 
 x-healthcheck: &healthcheck
   interval: 10s
@@ -48,16 +61,7 @@ services:
       eureka-server: { condition: service_healthy }
       ollama: { condition: service_started, required: false }
     environment:
-      DB_HOST: pgvector
-      POSTGRES_DB: ${POSTGRES_DB:-ragdb}
-      POSTGRES_USER: ${POSTGRES_USER:-rag}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      EUREKA_URL: http://eureka-server:8761/eureka/
-      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-openai}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
-      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
-      LLM_API_KEY: ${LLM_API_KEY:-not-set}
-      OLLAMA_URL: http://ollama:11434
+      <<: *embedding-env
       APP_RESOURCES_DIR: /resources
       APP_CHUNK_SIZE: ${APP_CHUNK_SIZE:-300}
       APP_CHUNK_OVERLAP: ${APP_CHUNK_OVERLAP:-50}
@@ -68,6 +72,22 @@ services:
       <<: *healthcheck
       start_period: 120s               # the first start may download the Ollama model
       test: ["CMD", "curl", "-fs", "http://localhost:8081/actuator/health"]
+
+  # Story 2: internet sources. Waits for ingest-static, which creates the vector_store table.
+  ingest-dynamic:
+    build: { context: ., args: { MODULE: ingest-dynamic } }
+    image: rag-platform/ingest-dynamic:latest
+    restart: unless-stopped
+    mem_limit: 768m
+    depends_on:
+      ingest-static: { condition: service_healthy }
+    environment:
+      <<: *embedding-env
+      APP_CHUNK_SIZE: ${APP_CHUNK_SIZE:-300}
+      APP_CHUNK_OVERLAP: ${APP_CHUNK_OVERLAP:-50}
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fs", "http://localhost:8082/actuator/health"]
 
   api-gateway:
     build: { context: ., args: { MODULE: api-gateway } }
