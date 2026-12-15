@@ -1,0 +1,31 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: retrieval-post
+  threads:
+    virtual:
+      enabled: true
+
+app:
+  retrieval-pre-url: ${RETRIEVAL_PRE_URL:http://retrieval-pre}   # service name, resolved through Eureka
+  candidates: ${APP_CANDIDATES:20}          # how many chunks come from retrieval-pre (before reranking)
+  top-k: ${APP_TOP_K:5}                     # how many are kept after reranking
+  reranker:
+    enabled: ${RERANKER_ENABLED:true}
+    url: ${RERANKER_URL:http://localhost:8085}
+    model: cross-encoder/ms-marco-MiniLM-L6-v2
+    revision: 233902d25c440f23af6f7d6e94d2946bac0bee0a   # pinned model version (commit on Hugging Face)
+    timeout: ${RERANKER_TIMEOUT:3s}         # slower than this -> keep the original order
+  golden-set: classpath:eval/golden-set.json
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints.web.exposure.include: health

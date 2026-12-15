@@ -1,4 +1,4 @@
-# Story 1 stack:  create .env (see README, "Run it")   then   docker compose up -d --build
+# Whole stack:  create .env (see README, "Run it")   then   docker compose up -d --build
 # Only the gateway (8080) is public. Eureka and Postgres are bound to 127.0.0.1, the services have no port at all.
 
 name: rag-platform
@@ -103,6 +103,34 @@ services:
       <<: *healthcheck
       test: ["CMD", "curl", "-fs", "http://localhost:8083/actuator/health"]
 
+  # Story 4: rerank (cross-encoder) of the retrieval-pre candidates. Calls retrieval-pre by name through Eureka.
+  retrieval-post:
+    build: { context: ., args: { MODULE: retrieval-post } }
+    image: rag-platform/retrieval-post:latest
+    restart: unless-stopped
+    mem_limit: 512m
+    depends_on:
+      eureka-server: { condition: service_healthy }
+      reranker: { condition: service_started }
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      RERANKER_URL: http://reranker:80
+      RERANKER_TIMEOUT: ${RERANKER_TIMEOUT:-3s}
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fs", "http://localhost:8084/actuator/health"]
+
+  # The cross-encoder model, served by Hugging Face Text Embeddings Inference (CPU). The model revision is pinned,
+  # so the scores do not change when the model is updated on Hugging Face. Downloaded once into a volume.
+  reranker:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10
+    restart: unless-stopped
+    mem_limit: 1g
+    command: ["--model-id", "cross-encoder/ms-marco-MiniLM-L6-v2",
+              "--revision", "233902d25c440f23af6f7d6e94d2946bac0bee0a"]
+    volumes:
+      - reranker-models:/data
+
   # A small local web site for the Story 2 demo: change ./demo-site/remote-work.html to get a new version.
   # Inside the network it is http://demo-site/remote-work.html (no public port).
   demo-site:
@@ -137,3 +165,4 @@ services:
 volumes:
   pgdata:
   ollama-models:
+  reranker-models:

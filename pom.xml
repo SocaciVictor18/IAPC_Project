@@ -24,6 +24,7 @@
         <module>ingest-static</module>
         <module>ingest-dynamic</module>
         <module>retrieval-pre</module>
+        <module>retrieval-post</module>
     </modules>
 
     <properties>
