@@ -3,6 +3,7 @@ package com.iapc.dynamic;
 import com.iapc.dynamic.extract.HtmlExtractorTest;
 import com.iapc.dynamic.ingest.DynamicIngestionService;
 import com.iapc.dynamic.ingest.SourceResult;
+import com.iapc.dynamic.ingest.VersionedSearch;
 import com.iapc.dynamic.registry.WebDocumentRepository;
 import com.iapc.dynamic.vector.WebVectorTable;
 import org.junit.jupiter.api.AfterAll;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Story 2 on a real Postgres + pgvector (Testcontainers), a fake embedding model and a local fake web server
@@ -67,6 +69,7 @@ class DynamicIngestionIntegrationTest {
     @Autowired DynamicIngestionService ingestion;
     @Autowired WebDocumentRepository registry;
     @Autowired WebVectorTable vectorTable;
+    @Autowired VersionedSearch search;
     @Autowired JdbcTemplate jdbc;
     @Autowired FakeEmbeddingModel model;
 
@@ -163,5 +166,65 @@ class DynamicIngestionIntegrationTest {
 
         assertThat(again.action()).isEqualTo("SKIPPED");
         assertThat(jdbc.queryForObject("select count(*) from vector_store", Integer.class)).isEqualTo(chunks);
+    }
+
+    // ---------- Task 2: versioning ----------
+
+    static final String V1 = "<html><body><main><h1>Remote work</h1><p>Employees can work remotely two days per week."
+            + "</p></main></body></html>";
+    static final String V2 = "<html><body><main><h1>Remote work</h1><p>Employees can work remotely four days per week,"
+            + " with manager approval.</p></main></body></html>";
+
+    @Test
+    void twoVersionsOfOneDocument() {
+        web.put("/remote.html", "text/html", V1);
+        String docId = ingestion.ingest(List.of(web.url("/remote.html"))).getFirst().docId();
+        web.put("/remote.html", "text/html", V2);
+
+        SourceResult v2 = ingestion.ingest(List.of(web.url("/remote.html"))).getFirst();
+
+        assertThat(v2.action()).isEqualTo("UPDATED");
+        assertThat(v2.version()).isEqualTo(2);
+        // the old chunks are still in the store, marked as not latest, with valid_from
+        List<Map<String, Object>> chunks = vectorTable.chunksOf(docId);
+        assertThat(chunks).filteredOn(c -> c.get("version").equals(1)).isNotEmpty()
+                .allSatisfy(c -> assertThat(c).containsEntry("is_latest", false).containsKey("valid_from"));
+        assertThat(chunks).filteredOn(c -> c.get("version").equals(2)).isNotEmpty()
+                .allSatisfy(c -> assertThat(c).containsEntry("is_latest", true));
+        assertThat(chunks).allSatisfy(c -> assertThat(c.get("valid_from")).isNotNull());
+
+        // default query -> only the latest version
+        List<Map<String, Object>> latest = search.search("how many days remote work", 10, null, docId);
+        assertThat(latest).isNotEmpty().allSatisfy(h -> assertThat(h).containsEntry("version", 2));
+        assertThat(latest.getFirst().get("text")).asString().contains("four days");
+
+        // explicit version -> the older content
+        List<Map<String, Object>> old = search.search("how many days remote work", 10, 1, docId);
+        assertThat(old).isNotEmpty().allSatisfy(h -> assertThat(h).containsEntry("version", 1));
+        assertThat(old.getFirst().get("text")).asString().contains("two days");
+
+        assertThat(vectorTable.versionsOf(docId)).extracting(v -> v.get("version")).containsExactly(2, 1);
+    }
+
+    @Test
+    void failedUpdateKeepsTheOldVersionAsLatest() {
+        web.put("/remote.html", "text/html", V1);
+        String docId = ingestion.ingest(List.of(web.url("/remote.html"))).getFirst().docId();
+        web.put("/remote.html", "text/html", V2);
+        model.fail = true; // embedding API down while the new version is stored
+
+        SourceResult result = ingestion.ingest(List.of(web.url("/remote.html"))).getFirst();
+
+        assertThat(result.action()).isEqualTo("FAILED");
+        assertThat(vectorTable.chunksOf(docId)).isNotEmpty()
+                .allSatisfy(c -> assertThat(c).containsEntry("version", 1).containsEntry("is_latest", true));
+        model.fail = false;
+        assertThat(search.search("remote work", 5, null, docId)).isNotEmpty();
+    }
+
+    @Test
+    void invalidSearchParametersAreRejected() {
+        assertThatThrownBy(() -> search.search("x", 5, 0, null)).hasMessageContaining("version starts at 1");
+        assertThatThrownBy(() -> search.search("x", 5, null, "a' or 1=1")).hasMessageContaining("Invalid docId");
     }
 }

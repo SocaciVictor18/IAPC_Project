@@ -89,6 +89,14 @@ services:
       <<: *healthcheck
       test: ["CMD", "curl", "-fs", "http://localhost:8082/actuator/health"]
 
+  # A small local web site for the Story 2 demo: change ./demo-site/remote-work.html to get a new version.
+  # Inside the network it is http://demo-site/remote-work.html (no public port).
+  demo-site:
+    image: nginx:alpine
+    restart: unless-stopped
+    volumes:
+      - ./demo-site:/usr/share/nginx/html:ro
+
   api-gateway:
     build: { context: ., args: { MODULE: api-gateway } }
     image: rag-platform/api-gateway:latest

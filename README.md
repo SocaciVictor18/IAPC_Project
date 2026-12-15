@@ -6,7 +6,7 @@ of the RAG epic. Tasks 3 and 4 of each story are done by the other team members.
 | Story | Task 1 | Task 2 |
 |---|---|---|
 | 1. Static ingestion | PDF ingestion | Update process |
-| 2. Dynamic ingestion | Internet ingestion | – |
+| 2. Dynamic ingestion | Internet ingestion | Versioning |
 
 ```
                  :8080 (only public port)
@@ -124,7 +124,9 @@ service that creates the `vector_store` table.
 |---|---|---|
 | POST | `/ingest` with `{"urls": [...]}` | 1: ingest web pages, remote PDFs and GitHub repos |
 | GET | `/documents` | 1: every internet source with its type, title, version and fetch date |
-| GET | `/documents/{docId}/chunks` | 1: the chunks and their metadata |
+| GET | `/documents/{docId}/chunks` | 1, 2: the chunks and their metadata (every version) |
+| GET | `/documents/{docId}/versions` | 2: every version with `is_latest`, `valid_from`, `valid_to` |
+| GET | `/search?q=...&k=5[&version=N][&docId=...]` | 2: default = latest version only; `version=N` = that (older) version |
 
 ### Task 1 – Internet ingestion
 * **Three kinds of sources**, detected from the URL and the `Content-Type`:
@@ -144,6 +146,21 @@ service that creates the `vector_store` table.
 * Downloads have a timeout and a size limit. SSRF protection and the domain allowlist are Story 2 Task 4.
 * Tests: `DynamicIngestionIntegrationTest` (a local fake web server plays the page, the PDF and the GitHub API),
   `HtmlExtractorTest`, `MarkdownExtractorTest`.
+
+### Task 2 – Versioning
+* A source whose clean text changed becomes **version N+1**. The old chunks are **not deleted**: their metadata
+  becomes `is_latest=false` (+ `valid_to`), and the new chunks get `is_latest=true` and `valid_from`.
+* Marking the old version and inserting the new one run in **one transaction**, so there is always exactly one
+  latest version. If the embedding fails, the old version stays the latest (`failedUpdateKeepsTheOldVersionAsLatest`).
+* The version is part of the chunk id (`UUID(doc_id#vN#chunk_index)`), so old and new chunks never clash.
+* **Retrieval defaults to latest:** `/search` adds the filter `is_latest == true`; with `version=N` it uses
+  `version == N` instead and returns the older content. The filters are built with Spring AI's
+  `FilterExpressionBuilder`, never from raw strings.
+* Story 1 documents keep only their current version, so their chunks are always `is_latest=true` too and the
+  "latest by default" rule works for every document in the store.
+* Demo: `demo-site/` is served by a small nginx container (`http://demo-site/remote-work.html` inside Docker).
+  Copy `demo-site/versions/remote-work-v2.html` over `demo-site/remote-work.html` and ingest again.
+* Test: `twoVersionsOfOneDocument` proves both behaviours (default = latest, `version=1` = old content).
 
 ## Tests
 
