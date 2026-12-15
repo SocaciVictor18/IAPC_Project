@@ -1,7 +1,8 @@
 {
-  "description": "Golden set for Story 4 (reranker evaluation). A result is relevant when its docId matches and its text contains the phrase (case is ignored). Built from the EAAlgorithm handbook PDFs ingested by ingest-static.",
+  "description": "Golden set for Story 4 (reranker evaluation). A result is relevant when its docId matches and its text contains the phrase (spaces and case are ignored). Built from the EAAlgorithm handbook PDFs ingested by ingest-static. Only the static PDFs are searched, without 'demo' (the copy made by the Story 1 update demo, which would be a duplicate).",
   "filter": [
-    "source_type:eq:file"
+    "source_type:eq:file",
+    "doc_id:ne:demo"
   ],
   "k": 5,
   "questions": [

@@ -11,11 +11,15 @@ of the RAG epic. Tasks 3 and 4 of each story are done by the other team members.
 | 4. Post-retrieval pipeline | Cross-encoder reranker | Neighbor stitching |
 
 ```
-                 :8080 (only public port)
- client ──► api-gateway ──(Eureka: /ingest-static/**)──► ingest-static ──► pgvector (Postgres 17)
-                 │                                          │   ▲
-                 └──────────► eureka-server (127.0.0.1:8761)  │   └── ./resources/*.pdf (mounted read-only)
-                                                            └──► embedding model (Ollama local or OpenAI)
+                           :8080 (the only public port)
+ client ──► api-gateway ──(Eureka: /<service>/**)──┬──► ingest-static  (S1) ◄── ./resources/*.pdf
+                 │                                 ├──► ingest-dynamic (S2) ◄── internet / demo-site
+                 │                                 ├──► retrieval-pre  (S3) ── normalize + filter + vector search
+                 │                                 └──► retrieval-post (S4) ── calls retrieval-pre (top 20)
+                 └──► eureka-server (127.0.0.1:8761)                        ├──► reranker (cross-encoder, TEI)
+                                                                            └──► neighbor chunks
+ ingest-* and retrieval-pre ──► embedding model (Ollama local or OpenAI)
+ everything ──► pgvector (Postgres 17, one vector_store table)
 ```
 
 | Module          | Port                     | What it does                                                        |
@@ -58,9 +62,13 @@ LLM_API_KEY=sk-...
 Then:
 
 ```bash
-docker compose up -d --build  # first start downloads the Ollama embedding model
-bash scripts/demo.sh          # Story 1, Task 1 and Task 2
+docker compose up -d --build  # first start downloads the Ollama embedding model and the reranker model
+bash scripts/demo.sh          # all 8 tasks, through the gateway
+bash scripts/demo.sh 3        # only one story (1, 2, 3 or 4)
 ```
+
+The demo needs internet for Story 2 Task 1 (a PostgreSQL docs page, an arXiv PDF, the pgvector GitHub repo).
+The output of a run on an empty database is in `docs/evidence/demo-run.txt`. Postman: `postman/`.
 
 ## Configuration
 
@@ -246,7 +254,9 @@ regexes are compiled once (`static final Pattern`):
 * **Evaluation:** `retrieval-post/src/main/resources/eval/golden-set.json` has 20 questions about the handbook PDFs,
   each with the document and a phrase of the chunk that answers it. `GET /eval` takes the same 20 candidates per
   question and scores the first 5 in the vector order and in the reranked order.
-  Result on the Story 1 PDFs (Ollama `nomic-embed-text`, see `docs/evidence/rerank-eval.json`):
+  The evaluation searches only the Story 1 PDFs (`filter: source_type:eq:file, doc_id:ne:demo`; `demo` is the copy
+  made by the Story 1 update demo and would be a duplicate). Result (Ollama `nomic-embed-text`, empty database +
+  `scripts/demo.sh`, see `docs/evidence/rerank-eval.json`):
 
   | | MRR@5 | recall@5 |
   |---|---|---|
@@ -284,14 +294,28 @@ A chunk alone often misses the sentence just before or after it. After reranking
 ## Tests
 
 `mvn verify` needs Docker for Testcontainers. The integration tests use a real Postgres + pgvector
-(`pgvector/pgvector:pg17`) and a fake embedding model that can fail on purpose. Every task has a success path
-and a failure path.
+(`pgvector/pgvector:pg17`), a fake embedding model that can fail on purpose, a local fake web server (Story 2) and
+a fake reranker container (Story 4). Nothing in the tests needs internet or an API key. Every task has a success
+path and a failure path.
+
+| Module | Tests |
+|---|---|
+| `common` | `StructureAwareChunkerTest`, `TextCleanerTest`, `DocumentIdsTest` |
+| `ingest-static` | `IngestionIntegrationTest`, `PdfParserTest`, `ApiErrorHandlerTest` |
+| `ingest-dynamic` | `DynamicIngestionIntegrationTest`, `HtmlExtractorTest`, `MarkdownExtractorTest` |
+| `retrieval-pre` | `FilterParserTest`, `QueryNormalizerTest`, `RetrievalPreIntegrationTest` |
+| `retrieval-post` | `CrossEncoderRerankerTest`, `RerankEvaluatorTest`, `NeighborStitcherTest`, `JdbcNeighborSourceTest`, `PostRetrievalApiTest` |
 
 ## Logging
 
-Key events are logged at INFO (config at startup, INGESTED, UPDATED, SKIPPED); failures at ERROR or WARN with the reason.
+Key events are logged at INFO (config at startup, INGESTED / UPDATED / SKIPPED, the original and the normalized
+question, the filter, the reranker model and latency, the stitching budget); failures at ERROR or WARN with the
+reason (a failed URL, an invalid filter, a reranker fallback).
 
 ## Known limitations
 
 * Scanned PDFs (images only) have no text. They are reported as FAILED; OCR is not part of this story.
 * Writes run one at a time in a single instance (`ReentrantLock`). To run several instances, use a Postgres advisory lock instead.
+* Web pages are read as served; pages that build their text with JavaScript are not rendered.
+* The reranker runs on CPU (~280 ms for 20 candidates). With a GPU image of the same container it is much faster.
+* The golden set is small (20 questions); it shows the trend, not a precise number.
