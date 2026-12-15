@@ -8,6 +8,7 @@ of the RAG epic. Tasks 3 and 4 of each story are done by the other team members.
 | 1. Static ingestion | PDF ingestion | Update process |
 | 2. Dynamic ingestion | Internet ingestion | Versioning |
 | 3. Pre-retrieval pipeline | Safe metadata filtering | Query normalization |
+| 4. Post-retrieval pipeline | Cross-encoder reranker | – |
 
 ```
                  :8080 (only public port)
@@ -24,6 +25,8 @@ of the RAG epic. Tasks 3 and 4 of each story are done by the other team members.
 | `ingest-static` | 8081 (internal only)     | Story 1: PDF ingestion and update                                   |
 | `ingest-dynamic`| 8082 (internal only)     | Story 2: web pages, remote PDFs and GitHub repo docs                |
 | `retrieval-pre` | 8083 (internal only)     | Story 3: query normalization + validated metadata filters + search  |
+| `retrieval-post` | 8084 (internal only)    | Story 4: top-20 from retrieval-pre -> cross-encoder rerank -> top-5 |
+| `reranker`      | – (internal only)        | Hugging Face Text Embeddings Inference with the pinned cross-encoder |
 | `common`        | – (library)              | PDF parsing, chunking, ids and checksums shared by both ingestions  |
 | `pgvector`      | 5432 (localhost only)    | Postgres with the pgvector extension                                |
 | `ollama`        | internal                 | Local embedding model (profile `ollama`, used when there is no OpenAI key) |
@@ -80,6 +83,7 @@ Everything is set through environment variables in `.env` (see "Run it"). There 
 | `APP_MAX_REPO_FILES` | `10` | Markdown files taken from a repo's `docs/` folder (Story 2) |
 | `APP_MAX_TOP_K` | `50` | Largest `k` a search may ask for (Story 3) |
 | `APP_QUERY_MAX_LENGTH` | `500` | Longer questions are cut before normalization (Story 3) |
+| `RERANKER_TIMEOUT` | `3s` | Slower reranker -> the original order is kept (Story 4) |
 | `COMPOSE_PROFILES` | – (`ollama` for local embeddings) | Also starts the Ollama container |
 
 Only `ingest-static` has `spring.ai.vectorstore.pgvector.initialize-schema: true`, so it is the only
@@ -217,6 +221,43 @@ regexes are compiled once (`static final Pattern`):
   `originalQuery`, `query` (the normalized one) and `normalization` (the rules that changed something).
   A question with no letters or digits left → 400.
 * Tests: `QueryNormalizerTest` (22 table cases, 9 idempotency cases, 8 ReDoS cases, truncation, the rules list).
+
+## Story 4 – Post-retrieval pipeline (`/retrieval-post/api/...`)
+
+| Method | Path | Task |
+|---|---|---|
+| GET | `/search?q=...&k=5[&rerank=false][&filter=...]` | 1: top-20 from retrieval-pre, reranked, top-k returned |
+| GET | `/eval` | 1: the golden set with and without reranking (MRR, recall@k, latency) |
+| GET | `/reranker` | 1: the model and the revision the reranker container serves |
+
+### Task 1 – Cross-encoder reranker
+* **Flow:** `retrieval-post` asks `retrieval-pre` (by service name, through Eureka) for the **top 20** chunks, sends
+  the question + the 20 texts to the cross-encoder, sorts by its score and keeps the **top 5**. Each result shows
+  `rank`, `originalRank` (its place in the vector order), `vectorScore` and `rerankScore`.
+* **Model, pinned:** `cross-encoder/ms-marco-MiniLM-L6-v2` at revision
+  `233902d25c440f23af6f7d6e94d2946bac0bee0a`, served by the `reranker` container
+  (Hugging Face Text Embeddings Inference, CPU, `POST /rerank`). The service reads `/info` and logs/returns
+  `model@revision`, and warns if the container serves a different revision than the pinned one.
+* **Fallback:** if the reranker is off, answers an error, answers something wrong, or is slower than
+  `RERANKER_TIMEOUT`, the original vector order is kept (`reranked:false` + `fallbackReason`). The search never fails
+  because of the reranker.
+* **Latency** of the rerank step is measured and returned (`latencyMs.retrieval / rerank / total`) and logged.
+* **Evaluation:** `retrieval-post/src/main/resources/eval/golden-set.json` has 20 questions about the handbook PDFs,
+  each with the document and a phrase of the chunk that answers it. `GET /eval` takes the same 20 candidates per
+  question and scores the first 5 in the vector order and in the reranked order.
+  Result on the Story 1 PDFs (Ollama `nomic-embed-text`, see `docs/evidence/rerank-eval.json`):
+
+  | | MRR@5 | recall@5 |
+  |---|---|---|
+  | without rerank | 0.775 | 0.95 |
+  | **with rerank** | **0.925** | 0.95 |
+
+  The reranker brings the right chunk to position 1 more often (MRR +0.15); recall@5 is the same because the
+  right chunk was already in the top 5 for 19 of 20 questions. Extra latency: ~280 ms per question
+  (20 candidates, CPU).
+* Tests: `CrossEncoderRerankerTest` (order from the scores, server error, timeout, reranker down, wrong answer,
+  disabled), `RerankEvaluatorTest` (MRR/recall math, golden set is valid), `PostRetrievalApiTest`
+  (top 20 -> top 5 through HTTP, fallback keeps the order).
 
 ## Tests
 

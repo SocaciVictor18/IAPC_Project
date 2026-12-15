@@ -1,0 +1,245 @@
+{
+  "description": "Golden set for Story 4 (reranker evaluation). A result is relevant when its docId matches and its text contains the phrase (case is ignored). Built from the EAAlgorithm handbook PDFs ingested by ingest-static.",
+  "filter": [
+    "source_type:eq:file"
+  ],
+  "k": 5,
+  "questions": [
+    {
+      "id": "q01",
+      "question": "What is the minimum password length?",
+      "relevant": [
+        {
+          "docId": "authentication-datahandling",
+          "phrase": "minimum of 12 characters"
+        }
+      ]
+    },
+    {
+      "id": "q02",
+      "question": "How long can a session stay idle before it is logged out automatically?",
+      "relevant": [
+        {
+          "docId": "authentication-datahandling",
+          "phrase": "15 minutes of inactivity"
+        }
+      ]
+    },
+    {
+      "id": "q03",
+      "question": "Which encryption must be used for confidential data at rest and in transit?",
+      "relevant": [
+        {
+          "docId": "authentication-datahandling",
+          "phrase": "AES-256"
+        },
+        {
+          "docId": "updatecycle-checklist",
+          "phrase": "AES-256"
+        }
+      ]
+    },
+    {
+      "id": "q04",
+      "question": "Are shared accounts allowed?",
+      "relevant": [
+        {
+          "docId": "authentication-datahandling",
+          "phrase": "Shared accounts are prohibited"
+        },
+        {
+          "docId": "authentication-datahandling",
+          "phrase": "shared accounts are forbidden"
+        }
+      ]
+    },
+    {
+      "id": "q05",
+      "question": "How quickly must access be removed after a role change?",
+      "relevant": [
+        {
+          "docId": "access-control-matrix",
+          "phrase": "within 24 hours"
+        }
+      ]
+    },
+    {
+      "id": "q06",
+      "question": "How often is access to restricted data reviewed?",
+      "relevant": [
+        {
+          "docId": "access-control-matrix",
+          "phrase": "Restricted Monthly"
+        },
+        {
+          "docId": "authentication-datahandling",
+          "phrase": "tightly monitored and reviewed quarterly"
+        },
+        {
+          "docId": "authentication-datahandling",
+          "phrase": "Review access permissions quarterly"
+        }
+      ]
+    },
+    {
+      "id": "q07",
+      "question": "What are the steps of the incident response lifecycle?",
+      "relevant": [
+        {
+          "docId": "policy-incidentmanagement",
+          "phrase": "Eradication"
+        }
+      ]
+    },
+    {
+      "id": "q08",
+      "question": "Where do employees report a security incident?",
+      "relevant": [
+        {
+          "docId": "policy-incidentmanagement",
+          "phrase": "security@eaalgorithm.com"
+        },
+        {
+          "docId": "scope-roles",
+          "phrase": "security@eaalgorithm.com"
+        },
+        {
+          "docId": "updatecycle-checklist",
+          "phrase": "#security-alerts"
+        }
+      ]
+    },
+    {
+      "id": "q09",
+      "question": "What must an employee do when a laptop with company data is lost?",
+      "relevant": [
+        {
+          "docId": "compliance-responsibilities",
+          "phrase": "within 1 hour"
+        },
+        {
+          "docId": "security-newsletter-two-columns",
+          "phrase": "within one hour"
+        },
+        {
+          "docId": "policy-incidentmanagement",
+          "phrase": "Lost or stolen devices must be reported"
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "question": "Which methodology is used for threat modeling?",
+      "relevant": [
+        {
+          "docId": "secure-development",
+          "phrase": "STRIDE"
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "question": "Which tools detect secrets before a commit?",
+      "relevant": [
+        {
+          "docId": "secure-development",
+          "phrase": "git-secrets"
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "question": "How many days of file versions does the cloud storage keep?",
+      "relevant": [
+        {
+          "docId": "security-newsletter-two-columns",
+          "phrase": "30 days of versions"
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "question": "How long are the passwords created by the password manager?",
+      "relevant": [
+        {
+          "docId": "security-newsletter-two-columns",
+          "phrase": "at least 16 characters"
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "question": "Who is accountable and responsible for incident response in the RACI matrix?",
+      "relevant": [
+        {
+          "docId": "scope-roles",
+          "phrase": "RACI Responsibility Matrix"
+        }
+      ]
+    },
+    {
+      "id": "q15",
+      "question": "What does the principle of least privilege mean?",
+      "relevant": [
+        {
+          "docId": "scope-roles",
+          "phrase": "minimum permissions necessary"
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "question": "How long are admin sessions to production servers retained?",
+      "relevant": [
+        {
+          "docId": "scope-roles",
+          "phrase": "retained for 1 year"
+        }
+      ]
+    },
+    {
+      "id": "q17",
+      "question": "After how many idle minutes must a company laptop lock its screen?",
+      "relevant": [
+        {
+          "docId": "updatecycle-checklist",
+          "phrase": "screen lock after 5"
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "question": "Which security frameworks does the company align with?",
+      "relevant": [
+        {
+          "docId": "compliance-responsibilities",
+          "phrase": "NIST Cybersecurity Framework"
+        },
+        {
+          "docId": "scope-roles",
+          "phrase": "ISO/IEC 27032, NIST CSF"
+        }
+      ]
+    },
+    {
+      "id": "q19",
+      "question": "Can I install browser extensions on my work laptop?",
+      "relevant": [
+        {
+          "docId": "policy-incidentmanagement",
+          "phrase": "browser extensions"
+        }
+      ]
+    },
+    {
+      "id": "q20",
+      "question": "Who must approve exporting customer data that is not anonymized?",
+      "relevant": [
+        {
+          "docId": "compliance-responsibilities",
+          "phrase": "DPO approval"
+        }
+      ]
+    }
+  ]
+}

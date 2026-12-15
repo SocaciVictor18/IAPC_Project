@@ -1,0 +1,9 @@
+{
+  "description": "Two questions for the evaluator test",
+  "filter": ["source_type:eq:file"],
+  "k": 3,
+  "questions": [
+    {"id": "t1", "question": "what to do with a lost laptop", "relevant": [{"docId": "devices", "phrase": "within one hour"}]},
+    {"id": "t2", "question": "where are passwords stored", "relevant": [{"docId": "secrets", "phrase": "stored in a vault"}]}
+  ]
+}

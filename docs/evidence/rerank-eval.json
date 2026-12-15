@@ -1,0 +1,138 @@
+{
+  "questions": 20,
+  "candidates": 20,
+  "k": 5,
+  "rerankerModel": "cross-encoder/ms-marco-MiniLM-L6-v2@233902d25c440f23af6f7d6e94d2946bac0bee0a",
+  "withoutRerank": {
+    "mrr": 0.775,
+    "recallAtK": 0.95
+  },
+  "withRerank": {
+    "mrr": 0.925,
+    "recallAtK": 0.95
+  },
+  "rerankFallbacks": 0,
+  "avgRerankLatencyMs": 282,
+  "perQuestion": [
+    {
+      "id": "q01",
+      "question": "What is the minimum password length?",
+      "rankWithoutRerank": 2,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q02",
+      "question": "How long can a session stay idle before it is logged out automatically?",
+      "rankWithoutRerank": 1,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q03",
+      "question": "Which encryption must be used for confidential data at rest and in transit?",
+      "rankWithoutRerank": 1,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q04",
+      "question": "Are shared accounts allowed?",
+      "rankWithoutRerank": 1,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q05",
+      "question": "How quickly must access be removed after a role change?",
+      "rankWithoutRerank": 1,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q06",
+      "question": "How often is access to restricted data reviewed?",
+      "rankWithoutRerank": 1,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q07",
+      "question": "What are the steps of the incident response lifecycle?",
+      "rankWithoutRerank": 1,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q08",
+      "question": "Where do employees report a security incident?",
+      "rankWithoutRerank": 1,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q09",
+      "question": "What must an employee do when a laptop with company data is lost?",
+      "rankWithoutRerank": 1,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q10",
+      "question": "Which methodology is used for threat modeling?",
+      "rankWithoutRerank": 1,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q11",
+      "question": "Which tools detect secrets before a commit?",
+      "rankWithoutRerank": 2,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q12",
+      "question": "How many days of file versions does the cloud storage keep?",
+      "rankWithoutRerank": 1,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q13",
+      "question": "How long are the passwords created by the password manager?",
+      "rankWithoutRerank": 4,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q14",
+      "question": "Who is accountable and responsible for incident response in the RACI matrix?",
+      "rankWithoutRerank": 1,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q15",
+      "question": "What does the principle of least privilege mean?",
+      "rankWithoutRerank": 1,
+      "rankWithRerank": 2
+    },
+    {
+      "id": "q16",
+      "question": "How long are admin sessions to production servers retained?",
+      "rankWithoutRerank": 1,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q17",
+      "question": "After how many idle minutes must a company laptop lock its screen?",
+      "rankWithoutRerank": 2,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q18",
+      "question": "Which security frameworks does the company align with?",
+      "rankWithoutRerank": 2,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q19",
+      "question": "Can I install browser extensions on my work laptop?",
+      "rankWithoutRerank": 4,
+      "rankWithRerank": 1
+    },
+    {
+      "id": "q20",
+      "question": "Who must approve exporting customer data that is not anonymized?",
+      "rankWithoutRerank": null,
+      "rankWithRerank": null
+    }
+  ]
+}
