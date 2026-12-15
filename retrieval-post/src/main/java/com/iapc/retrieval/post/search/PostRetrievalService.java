@@ -5,6 +5,7 @@ import com.iapc.retrieval.post.candidates.CandidateSource;
 import com.iapc.retrieval.post.config.PostProperties;
 import com.iapc.retrieval.post.rerank.CrossEncoderReranker;
 import com.iapc.retrieval.post.rerank.RerankResult;
+import com.iapc.retrieval.post.stitch.NeighborStitcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -14,7 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Story 4: top-N candidates from retrieval-pre -> cross-encoder rerank -> top-k. */
+/** Story 4: top-N candidates from retrieval-pre -> cross-encoder rerank -> top-k -> neighbor stitching. */
 @Service
 public class PostRetrievalService {
 
@@ -22,15 +23,18 @@ public class PostRetrievalService {
 
     private final CandidateSource source;
     private final CrossEncoderReranker reranker;
+    private final NeighborStitcher stitcher;
     private final PostProperties props;
 
-    public PostRetrievalService(CandidateSource source, CrossEncoderReranker reranker, PostProperties props) {
+    public PostRetrievalService(CandidateSource source, CrossEncoderReranker reranker, NeighborStitcher stitcher,
+                                PostProperties props) {
         this.source = source;
         this.reranker = reranker;
+        this.stitcher = stitcher;
         this.props = props;
     }
 
-    public Map<String, Object> search(String query, Integer k, List<String> filters, boolean rerank) {
+    public Map<String, Object> search(String query, Integer k, List<String> filters, boolean rerank, boolean stitch) {
         int topK = Math.min(Math.max(k == null ? props.getTopK() : k, 1), props.getCandidates());
         long start = System.nanoTime();
         CandidateSource.Candidates found = source.search(query, props.getCandidates(), filters);
@@ -39,6 +43,10 @@ public class PostRetrievalService {
         RerankResult rr = rerank ? reranker.rerank(found.query(), found.chunks())
                 : new RerankResult(found.chunks(), false, "rerank=false", 0, reranker.model());
         List<Candidate> top = rr.candidates().subList(0, Math.min(topK, rr.candidates().size()));
+
+        long stitchStart = System.nanoTime();
+        NeighborStitcher.StitchResult context = stitch ? stitcher.stitch(top, props.getStitch().getTokenBudget()) : null;
+        long stitchMs = stitch ? (System.nanoTime() - stitchStart) / 1_000_000 : 0;
         long totalMs = (System.nanoTime() - start) / 1_000_000;
         log.info("Post-retrieval q='{}' candidates={} reranked={} top={} retrieval={}ms rerank={}ms",
                 found.query(), found.chunks().size(), rr.reranked(), top.size(), retrievalMs, rr.latencyMs());
@@ -51,8 +59,11 @@ public class PostRetrievalService {
             out.put("fallbackReason", rr.fallbackReason());
         }
         out.put("rerankerModel", rr.model());
-        out.put("latencyMs", new Latency(retrievalMs, rr.latencyMs(), totalMs));
+        out.put("latencyMs", new Latency(retrievalMs, rr.latencyMs(), stitchMs, totalMs));
         out.put("results", results(top, found.chunks()));
+        if (context != null) {
+            out.put("context", context); // Task 2: the passages to give to the LLM
+        }
         return out;
     }
 
@@ -78,8 +89,8 @@ public class PostRetrievalService {
         return out;
     }
 
-    /** Time spent in ms: the vector search (retrieval-pre), the reranking and the whole request. */
-    public record Latency(long retrieval, long rerank, long total) {
+    /** Time spent in ms: the vector search (retrieval-pre), the reranking, the stitching and the whole request. */
+    public record Latency(long retrieval, long rerank, long stitch, long total) {
     }
 
     static int originalRank(Candidate c, List<Candidate> original) {

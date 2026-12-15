@@ -103,19 +103,25 @@ services:
       <<: *healthcheck
       test: ["CMD", "curl", "-fs", "http://localhost:8083/actuator/health"]
 
-  # Story 4: rerank (cross-encoder) of the retrieval-pre candidates. Calls retrieval-pre by name through Eureka.
+  # Story 4: rerank (cross-encoder) of the retrieval-pre candidates + neighbor stitching. Calls retrieval-pre by name through Eureka.
   retrieval-post:
     build: { context: ., args: { MODULE: retrieval-post } }
     image: rag-platform/retrieval-post:latest
     restart: unless-stopped
     mem_limit: 512m
     depends_on:
+      pgvector: { condition: service_healthy }
       eureka-server: { condition: service_healthy }
       reranker: { condition: service_started }
     environment:
+      DB_HOST: pgvector                # Task 2: reads the neighbor chunks
+      POSTGRES_DB: ${POSTGRES_DB:-ragdb}
+      POSTGRES_USER: ${POSTGRES_USER:-rag}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       EUREKA_URL: http://eureka-server:8761/eureka/
       RERANKER_URL: http://reranker:80
       RERANKER_TIMEOUT: ${RERANKER_TIMEOUT:-3s}
+      APP_STITCH_TOKEN_BUDGET: ${APP_STITCH_TOKEN_BUDGET:-1500}
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "curl", "-fs", "http://localhost:8084/actuator/health"]

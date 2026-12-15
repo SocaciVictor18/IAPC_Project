@@ -8,7 +8,7 @@ of the RAG epic. Tasks 3 and 4 of each story are done by the other team members.
 | 1. Static ingestion | PDF ingestion | Update process |
 | 2. Dynamic ingestion | Internet ingestion | Versioning |
 | 3. Pre-retrieval pipeline | Safe metadata filtering | Query normalization |
-| 4. Post-retrieval pipeline | Cross-encoder reranker | – |
+| 4. Post-retrieval pipeline | Cross-encoder reranker | Neighbor stitching |
 
 ```
                  :8080 (only public port)
@@ -25,7 +25,7 @@ of the RAG epic. Tasks 3 and 4 of each story are done by the other team members.
 | `ingest-static` | 8081 (internal only)     | Story 1: PDF ingestion and update                                   |
 | `ingest-dynamic`| 8082 (internal only)     | Story 2: web pages, remote PDFs and GitHub repo docs                |
 | `retrieval-pre` | 8083 (internal only)     | Story 3: query normalization + validated metadata filters + search  |
-| `retrieval-post` | 8084 (internal only)    | Story 4: top-20 from retrieval-pre -> cross-encoder rerank -> top-5 |
+| `retrieval-post` | 8084 (internal only)    | Story 4: top-20 -> cross-encoder rerank -> top-5 -> neighbor stitching |
 | `reranker`      | – (internal only)        | Hugging Face Text Embeddings Inference with the pinned cross-encoder |
 | `common`        | – (library)              | PDF parsing, chunking, ids and checksums shared by both ingestions  |
 | `pgvector`      | 5432 (localhost only)    | Postgres with the pgvector extension                                |
@@ -84,6 +84,7 @@ Everything is set through environment variables in `.env` (see "Run it"). There 
 | `APP_MAX_TOP_K` | `50` | Largest `k` a search may ask for (Story 3) |
 | `APP_QUERY_MAX_LENGTH` | `500` | Longer questions are cut before normalization (Story 3) |
 | `RERANKER_TIMEOUT` | `3s` | Slower reranker -> the original order is kept (Story 4) |
+| `APP_STITCH_TOKEN_BUDGET` | `1500` | Max tokens of all stitched passages together (Story 4) |
 | `COMPOSE_PROFILES` | – (`ollama` for local embeddings) | Also starts the Ollama container |
 
 Only `ingest-static` has `spring.ai.vectorstore.pgvector.initialize-schema: true`, so it is the only
@@ -226,7 +227,7 @@ regexes are compiled once (`static final Pattern`):
 
 | Method | Path | Task |
 |---|---|---|
-| GET | `/search?q=...&k=5[&rerank=false][&filter=...]` | 1: top-20 from retrieval-pre, reranked, top-k returned |
+| GET | `/search?q=...&k=5[&rerank=false][&stitch=false][&filter=...]` | 1: top-20 reranked to top-k; 2: `context` with the stitched passages |
 | GET | `/eval` | 1: the golden set with and without reranking (MRR, recall@k, latency) |
 | GET | `/reranker` | 1: the model and the revision the reranker container serves |
 
@@ -258,6 +259,27 @@ regexes are compiled once (`static final Pattern`):
 * Tests: `CrossEncoderRerankerTest` (order from the scores, server error, timeout, reranker down, wrong answer,
   disabled), `RerankEvaluatorTest` (MRR/recall math, golden set is valid), `PostRetrievalApiTest`
   (top 20 -> top 5 through HTTP, fallback keeps the order).
+
+### Task 2 – Neighbor stitching
+A chunk alone often misses the sentence just before or after it. After reranking, `NeighborStitcher` builds the
+`context` of the answer from the top-k hits:
+
+* For every hit it reads chunk `chunk_index - 1` and `+ 1` from `vector_store`, **only with the same `doc_id` and
+  the same `version`** (SQL `where doc_id = ? and version = ? and chunk_index between ? and ?`), so text from another
+  document or another version is never mixed in.
+* Selected chunks that are consecutive become **one passage** (two adjacent hits → one passage, not two).
+* **Overlap dedupe:** the chunker starts each chunk with the last sentences of the previous one. When two chunks are
+  glued, the longest end of the first that is also the start of the second (≥ 20 characters) is written only once.
+  Live check on the newsletter PDF: a sentence that the raw chunks contain 3 times appears 2 times in the passage,
+  exactly as in the document (article + summary), see `docs/evidence/stitch-run.json`.
+* **Token budget** (`APP_STITCH_TOKEN_BUDGET`, jtokkit `cl100k_base`): first every hit in rank order, then the
+  neighbors, each only if it still fits (+1 token per chunk for the line break). The answer shows `tokens`,
+  `tokenBudget` and `budgetReached`; the passages keep the reranked order (`rank`, `hitChunks`, `firstChunk`, `lastChunk`).
+* **Edge cases:** first chunk (nothing before, chunk -1 is never asked), last chunk (nothing after), a document
+  with one chunk (stays as it is), a hit without `chunk_index` (stays alone).
+* Tests: `NeighborStitcherTest` (middle/first/last/single chunk, adjacent hits merged with the overlap once,
+  no other document, no other version, budget never passed and hits before neighbors, rank order, merge only on a
+  real overlap), `JdbcNeighborSourceTest` (the SQL on a real Postgres), `PostRetrievalApiTest` (context in the answer).
 
 ## Tests
 

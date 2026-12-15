@@ -7,6 +7,10 @@ spring:
   threads:
     virtual:
       enabled: true
+  datasource:                               # Task 2: neighbor chunks are read from vector_store
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${POSTGRES_DB:ragdb}
+    username: ${POSTGRES_USER:rag}
+    password: ${POSTGRES_PASSWORD}
 
 app:
   retrieval-pre-url: ${RETRIEVAL_PRE_URL:http://retrieval-pre}   # service name, resolved through Eureka
@@ -19,6 +23,9 @@ app:
     revision: 233902d25c440f23af6f7d6e94d2946bac0bee0a   # pinned model version (commit on Hugging Face)
     timeout: ${RERANKER_TIMEOUT:3s}         # slower than this -> keep the original order
   golden-set: classpath:eval/golden-set.json
+  stitch:
+    token-budget: ${APP_STITCH_TOKEN_BUDGET:1500}   # max tokens of all stitched passages together
+    window: 1                                       # neighbors on each side of a hit (chunk_index -1 / +1)
 
 eureka:
   client:
