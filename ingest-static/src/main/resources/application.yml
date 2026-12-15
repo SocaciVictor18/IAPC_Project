@@ -13,7 +13,7 @@ spring:
     password: ${POSTGRES_PASSWORD}
   sql:
     init:
-      mode: always            # creates the manifest and log tables from schema.sql
+      mode: always            # creates the ingested_documents table from schema.sql
   ai:
     model:
       embedding: ${EMBEDDING_PROVIDER:openai}   # openai | ollama

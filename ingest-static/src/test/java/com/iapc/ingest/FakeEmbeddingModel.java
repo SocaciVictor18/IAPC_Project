@@ -13,7 +13,7 @@ import java.util.Locale;
 /**
  * Embedding model for tests: no API key and no network.
  * Each word goes into a bucket (hash % dims), so texts with the same words get similar vectors.
- * The size can be changed (to test the re-index) and it can be told to fail (to test rollbacks).
+ * It can be told to fail (to test rollbacks).
  */
 public class FakeEmbeddingModel implements EmbeddingModel {
 

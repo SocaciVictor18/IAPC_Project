@@ -1,8 +1,11 @@
-# IAPC Project – Story 1: Static ingestion resources
+# IAPC Project – Epic 1: RAG
 
-A RAG platform built from Spring Boot microservices. **Story 1** covers the ingestion side: PDFs from
-`./resources` are parsed, split into chunks, embedded and stored in **Postgres + pgvector**. The service can
-update, delete and re-index them, and a manifest records what is indexed.
+A RAG platform built from Spring Boot microservices. This repository holds **Task 1 and Task 2 of every story**
+of the RAG epic. Tasks 3 and 4 of each story are done by the other team members.
+
+| Story | Task 1 | Task 2 |
+|---|---|---|
+| 1. Static ingestion | PDF ingestion | Update process |
 
 ```
                  :8080 (only public port)
@@ -15,8 +18,8 @@ update, delete and re-index them, and a manifest records what is indexed.
 | Module          | Port                     | What it does                                                        |
 |-----------------|--------------------------|---------------------------------------------------------------------|
 | `eureka-server` | 8761 (localhost only)    | Service registry                                                    |
-| `api-gateway`   | **8080** (public)        | Spring Cloud Gateway (WebFlux); routes `/ingest-static/**` via Eureka |
-| `ingest-static` | 8081 (internal only)     | Ingestion, update, delete, manifest, reconcile, re-index            |
+| `api-gateway`   | **8080** (public)        | Spring Cloud Gateway (WebFlux); routes `/<service>/**` via Eureka   |
+| `ingest-static` | 8081 (internal only)     | Story 1: PDF ingestion and update                                   |
 | `pgvector`      | 5432 (localhost only)    | Postgres with the pgvector extension                                |
 | `ollama`        | internal                 | Local embedding model (profile `ollama`, used when there is no OpenAI key) |
 
@@ -48,10 +51,8 @@ Then:
 
 ```bash
 docker compose up -d --build  # first start downloads the Ollama embedding model
-bash scripts/demo.sh          # runs through the 4 tasks
+bash scripts/demo.sh          # Story 1, Task 1 and Task 2
 ```
-
-The base URL through the gateway is `http://localhost:8080/ingest-static/api`.
 
 ## Configuration
 
@@ -63,8 +64,8 @@ Everything is set through environment variables in `.env` (see "Run it"). There 
 | `POSTGRES_DB` / `POSTGRES_USER` | `ragdb` / `rag` | DB name / user |
 | `EMBEDDING_PROVIDER` | `openai` | `openai` or `ollama` |
 | `LLM_API_KEY` | `not-set` | OpenAI key (only for `openai`) |
-| `EMBEDDING_MODEL` | `text-embedding-3-small` | Embedding model name; also saved in the manifest |
-| `EMBEDDING_DIMENSIONS` | `1536` | Vector size, **must match the model** (3-small = 1536, nomic-embed-text = 768, all-minilm = 384) |
+| `EMBEDDING_MODEL` | `text-embedding-3-small` | Embedding model name; saved in the chunk metadata |
+| `EMBEDDING_DIMENSIONS` | `1536` | Vector size, **must match the model** (3-small = 1536, nomic-embed-text = 768) |
 | `APP_CHUNK_SIZE` | `300` | Max tokens per chunk (cl100k tokenizer) |
 | `APP_CHUNK_OVERLAP` | `50` | Tokens repeated from the previous chunk (whole sentences) |
 | `APP_RESOURCES_DIR` | `./resources` (`/resources` in Docker) | Folder with the PDFs |
@@ -72,27 +73,17 @@ Everything is set through environment variables in `.env` (see "Run it"). There 
 | `COMPOSE_PROFILES` | – (`ollama` for local embeddings) | Also starts the Ollama container |
 
 Only `ingest-static` has `spring.ai.vectorstore.pgvector.initialize-schema: true`, so it is the only
-service that creates the `vector_store` table. `schema.sql` creates `ingestion_manifest` and `ingestion_log`.
+service that creates the `vector_store` table.
 
-## API (`/ingest-static/api/...` through the gateway)
+## Story 1 – Static ingestion (`/ingest-static/api/...`)
 
 | Method | Path | Task |
 |---|---|---|
 | POST | `/ingest` | 1, 2: ingest every PDF in the folder (new → INGESTED, changed → UPDATED, same → SKIPPED, broken → FAILED) |
 | POST | `/ingest/{fileName}` | 1, 2: ingest a single file |
-| GET | `/documents`, `/documents/{docId}` | 4: manifest entries |
+| GET | `/documents`, `/documents/{docId}` | 2: last checksum and version of every file |
 | GET | `/documents/{docId}/chunks` | 1: the chunks and their metadata |
 | GET | `/chunks/random?n=20` | 1: random chunks for the manual quality check |
-| GET | `/search?q=...&k=5` | 3: similarity search (shows that deleted content is gone) |
-| DELETE | `/documents/{docId}` | 3: delete all chunks of a document (unknown id → 404 with a clear message) |
-| GET | `/maintenance/orphans` | 3: vectors without a manifest entry |
-| GET | `/manifest/log` | 4: history of every ingest/update/skip/delete/re-index/failure |
-| GET | `/maintenance/reconcile` | 4: drift between the manifest and the vector store |
-| POST | `/maintenance/reindex` | 4: re-embed everything with the configured model |
-
-Scripts: `scripts/demo.sh`, `scripts/reconcile.sh` (exit code 0 = zero drift), `scripts/sample-chunks.sh 20`.
-
-## How each task is solved
 
 ### Task 1 – PDF ingestion
 * **Parsing:** PDFBox `PDFTextStripper`, page by page, in **reading order**. A two-column PDF comes out column
@@ -111,48 +102,27 @@ Scripts: `scripts/demo.sh`, `scripts/reconcile.sh` (exit code 0 = zero drift), `
   `security_newsletter_two_columns.pdf` (2 columns). Evidence: `docs/evidence/random-20-chunks.txt`.
 
 ### Task 2 – Update
-* A SHA-256 of the file is compared with the manifest: the same checksum gives SKIPPED; a different one gives a new version.
-* Deleting the old chunks, inserting the new ones (embeddings are made here) and updating the manifest run in
+* A SHA-256 of the file is compared with the one saved in `ingested_documents`: the same checksum gives SKIPPED;
+  a different one gives a new version.
+* Deleting the old chunks, inserting the new ones (embeddings are made here) and saving the new checksum run in
   **one database transaction** (`TransactionTemplate`). Postgres MVCC means other readers see the old version until the
   commit, then the new one. They never see a mix or an empty result.
 * If anything fails (embedding API down, DB error), the transaction rolls back and the previous version stays.
-  The failure is logged and saved in `ingestion_log`.
+  The failure is logged at ERROR.
 * Evidence: `docs/evidence/update-run.txt`; tests `changedFileReplacesTheOldChunks` (chunk count after update)
   and `failureDuringUpdateKeepsThePreviousVersion`.
 
-### Task 3 – Delete
-* `DELETE /documents/{docId}` removes all vectors with that `doc_id` and the manifest row in one transaction.
-* Search no longer returns the content, and `/maintenance/orphans` reports `0`.
-* An unknown `doc_id` returns 404 `Document 'x' does not exist. Nothing was deleted.` and nothing changes.
-* Evidence: Task 3 section of `docs/evidence/demo-run.txt`.
-
-### Task 4 – Manifest and re-index
-* `ingestion_manifest`: one row per document with doc_id, source, checksum, version, embedding_model,
-  chunk_count and ingested_at. `ingestion_log` keeps the full history and is append only.
-* **Reconcile** compares the manifest with `vector_store` and checks chunk count per doc, orphan/old-version
-  vectors, embedding model and vector size. `scripts/reconcile.sh` gives exit code 0 on zero drift.
-* **Re-index with another model:** change `EMBEDDING_MODEL`/`EMBEDDING_DIMENSIONS`, restart `ingest-static`
-  (the log warns about the size mismatch), then `POST /maintenance/reindex`. If the size changed, the table
-  is dropped and created again as `vector(N)`, and all files are embedded again. All of this runs in one
-  transaction: Postgres can roll back DDL, so if it fails the old table comes back. Evidence:
-  `docs/evidence/reindex-run.txt` (nomic-embed-text 768 → all-minilm 384, zero drift after).
-
 ## Tests
 
-`mvn verify` needs Docker for Testcontainers. It runs 29 tests:
-* unit tests for the PDF parser (two columns, tables, invalid file), text cleaner, chunker, ids/checksums and error handler;
-* `IngestionIntegrationTest` with real Postgres + pgvector (`pgvector/pgvector:pg17`) and a fake embedding model
-  that can fail on purpose or change its size. It has a success path and a failure path for each task.
+`mvn verify` needs Docker for Testcontainers. The integration tests use a real Postgres + pgvector
+(`pgvector/pgvector:pg17`) and a fake embedding model that can fail on purpose. Every task has a success path
+and a failure path.
 
 ## Logging
 
-Key events are logged at INFO: config at startup, INGESTED, UPDATED, SKIPPED, DELETED, re-index and reconcile
-results. Failures are logged at ERROR or WARN with the reason. The same events are stored in `ingestion_log`
-(`GET /manifest/log`).
+Key events are logged at INFO (config at startup, INGESTED, UPDATED, SKIPPED); failures at ERROR or WARN with the reason.
 
 ## Known limitations
 
 * Scanned PDFs (images only) have no text. They are reported as FAILED; OCR is not part of this story.
-* Reading order is the order of the text inside the PDF. For the sample files it is correct (columns,
-  tables), but a badly produced PDF could still come out in a strange order.
 * Writes run one at a time in a single instance (`ReentrantLock`). To run several instances, use a Postgres advisory lock instead.
