@@ -26,12 +26,13 @@ public class PostController {
         this.reranker = reranker;
     }
 
-    /** GET /api/search?q=...&k=5[&rerank=false][&filter=...]  (filters as in retrieval-pre) */
+    /** GET /api/search?q=...&k=5[&rerank=false][&stitch=false][&filter=...]  (filters as in retrieval-pre) */
     @GetMapping("/search")
     public Map<String, Object> search(@RequestParam String q, @RequestParam(required = false) Integer k,
                                       @RequestParam(required = false) List<String> filter,
-                                      @RequestParam(defaultValue = "true") boolean rerank) {
-        return service.search(q, k, filter, rerank);
+                                      @RequestParam(defaultValue = "true") boolean rerank,
+                                      @RequestParam(defaultValue = "true") boolean stitch) {
+        return service.search(q, k, filter, rerank, stitch);
     }
 
     /** Runs the golden set with and without reranking: MRR, recall@k, latency. */

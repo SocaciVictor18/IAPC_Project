@@ -13,6 +13,17 @@ public class PostProperties {
     private int topK = 5;
     private String goldenSet = "classpath:eval/golden-set.json";
     private Reranker reranker = new Reranker();
+    private Stitch stitch = new Stitch();
+
+    public static class Stitch {
+        private int tokenBudget = 1500;
+        private int window = 1;
+
+        public int getTokenBudget() { return tokenBudget; }
+        public void setTokenBudget(int tokenBudget) { this.tokenBudget = tokenBudget; }
+        public int getWindow() { return window; }
+        public void setWindow(int window) { this.window = window; }
+    }
 
     public static class Reranker {
         private boolean enabled = true;
@@ -43,4 +54,6 @@ public class PostProperties {
     public void setGoldenSet(String goldenSet) { this.goldenSet = goldenSet; }
     public Reranker getReranker() { return reranker; }
     public void setReranker(Reranker reranker) { this.reranker = reranker; }
+    public Stitch getStitch() { return stitch; }
+    public void setStitch(Stitch stitch) { this.stitch = stitch; }
 }
