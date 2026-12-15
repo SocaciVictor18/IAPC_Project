@@ -9,7 +9,7 @@ public class IngestProperties {
     private String resourcesDir = "./resources";
     private int chunkSize = 300;      // max tokens per chunk
     private int chunkOverlap = 50;    // tokens repeated from the previous chunk
-    private String embeddingModel;    // saved in the manifest for every document
+    private String embeddingModel;    // saved in the metadata of every chunk
     private int embeddingDimensions;  // must match the embedding model
     private boolean ingestOnStartup;
 

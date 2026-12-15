@@ -3,10 +3,9 @@ package com.iapc.ingest.ingest;
 import com.iapc.ingest.chunking.Chunk;
 import com.iapc.ingest.chunking.StructureAwareChunker;
 import com.iapc.ingest.config.IngestProperties;
-import com.iapc.ingest.manifest.IngestionLogRepository;
-import com.iapc.ingest.manifest.ManifestEntry;
-import com.iapc.ingest.manifest.ManifestRepository;
 import com.iapc.ingest.pdf.PdfParser;
+import com.iapc.ingest.registry.DocumentRepository;
+import com.iapc.ingest.registry.StoredDocument;
 import com.iapc.ingest.vector.VectorTable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,9 +30,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Task 1-4: ingest, update, delete and re-index the PDFs from the resources folder.
- * Every change of the vector store + manifest runs in ONE database transaction, so a reader sees
- * either the old version of a document or the new one, never a mix and never nothing.
+ * Task 1 (ingest) + Task 2 (update) of the PDFs from the resources folder.
+ * An update replaces the chunks of a document in ONE database transaction, so a reader sees
+ * either the old version or the new one, never a mix and never nothing.
  */
 @Service
 public class IngestionService {
@@ -48,20 +47,17 @@ public class IngestionService {
     private final PdfParser parser;
     private final VectorStore vectorStore;
     private final VectorTable vectorTable;
-    private final ManifestRepository manifest;
-    private final IngestionLogRepository history;
+    private final DocumentRepository documents;
     private final TransactionTemplate tx;
     private final IngestProperties props;
     private final ReentrantLock writeLock = new ReentrantLock(); // one write operation at a time
 
     public IngestionService(PdfParser parser, VectorStore vectorStore, VectorTable vectorTable,
-                            ManifestRepository manifest, IngestionLogRepository history,
-                            TransactionTemplate tx, IngestProperties props) {
+                            DocumentRepository documents, TransactionTemplate tx, IngestProperties props) {
         this.parser = parser;
         this.vectorStore = vectorStore;
         this.vectorTable = vectorTable;
-        this.manifest = manifest;
-        this.history = history;
+        this.documents = documents;
         this.tx = tx;
         this.props = props;
     }
@@ -86,7 +82,6 @@ public class IngestionService {
         return ingest(resolve(fileName));
     }
 
-    // Task 1 + Task 2
     IngestResult ingest(Path file) {
         String source = file.getFileName().toString();
         String docId = DocumentIds.docId(source);
@@ -94,132 +89,43 @@ public class IngestionService {
         try {
             byte[] bytes = Files.readAllBytes(file);
             String checksum = DocumentIds.sha256(bytes);
-            Optional<ManifestEntry> current = manifest.find(docId);
+            Optional<StoredDocument> current = documents.find(docId);
 
-            // same checksum = same content -> nothing to do (re-running creates no duplicates)
+            // Task 2: same checksum = same content -> nothing to do (re-running creates no duplicates)
             if (current.isPresent() && current.get().checksum().equals(checksum)) {
-                ManifestEntry e = current.get();
-                log.info("Skip {}: unchanged (checksum {}…, version {})", source, checksum.substring(0, 12), e.version());
-                history.add(docId, source, "SKIPPED", e.version(), checksum, e.embeddingModel(), e.chunkCount(), "unchanged");
-                return new IngestResult(docId, source, "SKIPPED", e.version(), e.chunkCount(), "File unchanged, nothing to do");
+                StoredDocument d = current.get();
+                log.info("Skip {}: unchanged (checksum {}…, version {})", source, checksum.substring(0, 12), d.version());
+                return new IngestResult(docId, source, "SKIPPED", d.version(), d.chunkCount(), "File unchanged, nothing to do");
             }
 
-            int version = current.map(e -> e.version() + 1).orElse(1);
+            int version = current.map(d -> d.version() + 1).orElse(1);
             List<Document> chunks = toDocuments(docId, source, checksum, version, bytes);
-            ManifestEntry entry = new ManifestEntry(docId, source, checksum, version, props.getEmbeddingModel(),
-                    chunks.size(), Instant.now());
+            StoredDocument stored = new StoredDocument(docId, source, checksum, version, chunks.size(), Instant.now());
 
-            tx.executeWithoutResult(status -> replaceChunks(docId, chunks, entry));
+            tx.executeWithoutResult(status -> replaceChunks(docId, chunks, stored));
 
             String action = current.isEmpty() ? "INGESTED" : "UPDATED";
             log.info("{} {} as {} v{} ({} chunks, model {})", action, source, docId, version, chunks.size(),
                     props.getEmbeddingModel());
-            history.add(docId, source, action, version, checksum, props.getEmbeddingModel(), chunks.size(), null);
             return new IngestResult(docId, source, action, version, chunks.size(),
                     current.isEmpty() ? "New document" : "Changed file, version " + (version - 1) + " replaced");
         } catch (IOException e) {
-            throw fail(docId, source, new UncheckedIOException("Cannot read " + source, e));
+            throw fail(source, new UncheckedIOException("Cannot read " + source, e));
         } catch (RuntimeException e) {
-            throw fail(docId, source, e);
+            throw fail(source, e);
         } finally {
             writeLock.unlock();
         }
     }
 
-    // delete old chunks + insert new ones + update manifest = one transaction (all or nothing)
-    private void replaceChunks(String docId, List<Document> chunks, ManifestEntry entry) {
+    // Task 2: delete old chunks + insert new ones + save the checksum = one transaction (all or nothing)
+    private void replaceChunks(String docId, List<Document> chunks, StoredDocument stored) {
         vectorTable.deleteChunks(docId);
         vectorStore.add(chunks); // embeddings are made here; if this fails, the delete above is rolled back
-        manifest.upsert(entry);
+        documents.upsert(stored);
     }
 
-    // Task 3
-    public Map<String, Object> delete(String docId) {
-        writeLock.lock();
-        try {
-            Optional<ManifestEntry> entry = manifest.find(docId);
-            Integer removed = tx.execute(status -> {
-                int n = vectorTable.deleteChunks(docId); // also removes orphans with this doc_id
-                manifest.delete(docId);
-                return n;
-            });
-            if (entry.isEmpty() && removed == 0) {
-                log.warn("Delete of unknown document '{}': nothing to delete", docId);
-                throw new NotFoundException("Document '" + docId + "' does not exist. Nothing was deleted.");
-            }
-            String source = entry.map(ManifestEntry::source).orElse(null);
-            history.add(docId, source, "DELETED", entry.map(ManifestEntry::version).orElse(null), null, null, removed, null);
-            log.info("Deleted {} ({} chunks)", docId, removed);
-            Map<String, Object> result = new HashMap<>();
-            result.put("docId", docId);
-            result.put("deletedChunks", removed);
-            result.put("message", "Document '" + docId + "' deleted (" + removed + " chunks removed).");
-            return result;
-        } finally {
-            writeLock.unlock();
-        }
-    }
-
-    // Task 4: re-embed all files with the embedding model that is configured now
-    public List<IngestResult> reindex() {
-        writeLock.lock();
-        try {
-            int dims = props.getEmbeddingDimensions();
-            String model = props.getEmbeddingModel();
-            Map<String, ManifestEntry> old = new HashMap<>();
-            manifest.findAll().forEach(e -> old.put(e.docId(), e));
-
-            // parse everything first, the transaction only writes
-            List<ManifestEntry> entries = new ArrayList<>();
-            List<List<Document>> docs = new ArrayList<>();
-            for (Path file : pdfFiles()) {
-                byte[] bytes = Files.readAllBytes(file);
-                String source = file.getFileName().toString();
-                String docId = DocumentIds.docId(source);
-                String checksum = DocumentIds.sha256(bytes);
-                ManifestEntry before = old.get(docId);
-                int version = before == null ? 1 : before.checksum().equals(checksum) ? before.version() : before.version() + 1;
-                List<Document> chunks = toDocuments(docId, source, checksum, version, bytes);
-                docs.add(chunks);
-                entries.add(new ManifestEntry(docId, source, checksum, version, model, chunks.size(), Instant.now()));
-            }
-
-            int oldDims = vectorTable.currentDimensions();
-            log.info("Re-index of {} documents with model {} ({} dims, table has {})", entries.size(), model, dims, oldDims);
-            // Postgres can roll back DDL too, so if anything fails the old table and manifest come back
-            tx.executeWithoutResult(status -> {
-                if (oldDims != dims) {
-                    vectorTable.recreate(dims); // other model size -> new vector(dims) column
-                } else {
-                    vectorTable.deleteAll();
-                }
-                manifest.deleteAll();
-                for (int i = 0; i < entries.size(); i++) {
-                    vectorStore.add(docs.get(i));
-                    manifest.upsert(entries.get(i));
-                }
-            });
-
-            List<IngestResult> results = new ArrayList<>();
-            for (ManifestEntry e : entries) {
-                history.add(e.docId(), e.source(), "REINDEXED", e.version(), e.checksum(), model, e.chunkCount(), null);
-                results.add(new IngestResult(e.docId(), e.source(), "REINDEXED", e.version(), e.chunkCount(),
-                        "Embedded with " + model));
-            }
-            log.info("Re-index finished: {} documents, {} chunks", entries.size(), vectorTable.countAll());
-            return results;
-        } catch (IOException e) {
-            throw fail(null, null, new UncheckedIOException("Cannot read the resources folder", e));
-        } catch (RuntimeException e) {
-            log.error("Re-index failed, the previous index is kept: {}", e.getMessage());
-            history.add(null, null, "REINDEX_FAILED", null, null, props.getEmbeddingModel(), null, e.getMessage());
-            throw e;
-        } finally {
-            writeLock.unlock();
-        }
-    }
-
-    /** PDF -> pages -> chunks -> Spring AI Documents with all the metadata from the story. */
+    /** Task 1: PDF -> pages -> chunks -> Spring AI Documents with the metadata schema from the story. */
     private List<Document> toDocuments(String docId, String source, String checksum, int version, byte[] bytes) {
         List<Chunk> chunks = new StructureAwareChunker(props.getChunkSize(), props.getChunkOverlap())
                 .chunk(parser.parse(bytes));
@@ -245,9 +151,8 @@ public class IngestionService {
         return docs;
     }
 
-    private RuntimeException fail(String docId, String source, RuntimeException e) {
+    private RuntimeException fail(String source, RuntimeException e) {
         log.error("Ingest of {} failed, the previous version stays: {}", source, e.getMessage());
-        history.add(docId, source, "FAILED", null, null, props.getEmbeddingModel(), null, e.getMessage());
         return e;
     }
 
