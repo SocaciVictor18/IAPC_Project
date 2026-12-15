@@ -41,6 +41,7 @@ spring:
 
 app:
   max-top-k: ${APP_MAX_TOP_K:50}
+  query-max-length: ${APP_QUERY_MAX_LENGTH:500}   # longer questions are cut before normalization
 
 eureka:
   client:

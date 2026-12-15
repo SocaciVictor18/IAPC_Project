@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "IAPC retrieval-pre – safe metadata filtering (Story 3 Task 1)",
+    "name": "IAPC retrieval-pre – metadata filtering + query normalization (Story 3)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": "Filter syntax: filter=field:op:value. OR with | inside one parameter, AND with several filter parameters. Run the stack (docker compose up -d) and ingest the sample data first."
   },
@@ -330,6 +330,52 @@
           ],
           "path": [
             "filters"
+          ]
+        }
+      }
+    },
+    {
+      "name": "12. Normalization only (Task 2)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/normalize?q=  Hi, please can you tell me   what MFA is???  ",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "normalize"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "  Hi, please can you tell me   what MFA is???  "
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "13. Search with a messy question (Task 2)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/search?q=Te rog, spune-mi ce este MFA???&k=3",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "Te rog, spune-mi ce este MFA???"
+            },
+            {
+              "key": "k",
+              "value": "3"
+            }
           ]
         }
       }

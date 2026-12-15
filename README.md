@@ -7,7 +7,7 @@ of the RAG epic. Tasks 3 and 4 of each story are done by the other team members.
 |---|---|---|
 | 1. Static ingestion | PDF ingestion | Update process |
 | 2. Dynamic ingestion | Internet ingestion | Versioning |
-| 3. Pre-retrieval pipeline | Safe metadata filtering | – |
+| 3. Pre-retrieval pipeline | Safe metadata filtering | Query normalization |
 
 ```
                  :8080 (only public port)
@@ -23,7 +23,7 @@ of the RAG epic. Tasks 3 and 4 of each story are done by the other team members.
 | `api-gateway`   | **8080** (public)        | Spring Cloud Gateway (WebFlux); routes `/<service>/**` via Eureka   |
 | `ingest-static` | 8081 (internal only)     | Story 1: PDF ingestion and update                                   |
 | `ingest-dynamic`| 8082 (internal only)     | Story 2: web pages, remote PDFs and GitHub repo docs                |
-| `retrieval-pre` | 8083 (internal only)     | Story 3: validated metadata filters + similarity search             |
+| `retrieval-pre` | 8083 (internal only)     | Story 3: query normalization + validated metadata filters + search  |
 | `common`        | – (library)              | PDF parsing, chunking, ids and checksums shared by both ingestions  |
 | `pgvector`      | 5432 (localhost only)    | Postgres with the pgvector extension                                |
 | `ollama`        | internal                 | Local embedding model (profile `ollama`, used when there is no OpenAI key) |
@@ -79,6 +79,7 @@ Everything is set through environment variables in `.env` (see "Run it"). There 
 | `APP_FETCH_MAX_BYTES` | `10485760` | Bigger downloads are refused (Story 2) |
 | `APP_MAX_REPO_FILES` | `10` | Markdown files taken from a repo's `docs/` folder (Story 2) |
 | `APP_MAX_TOP_K` | `50` | Largest `k` a search may ask for (Story 3) |
+| `APP_QUERY_MAX_LENGTH` | `500` | Longer questions are cut before normalization (Story 3) |
 | `COMPOSE_PROFILES` | – (`ollama` for local embeddings) | Also starts the Ollama container |
 
 Only `ingest-static` has `spring.ai.vectorstore.pgvector.initialize-schema: true`, so it is the only
@@ -171,6 +172,7 @@ service that creates the `vector_store` table.
 |---|---|---|
 | GET | `/search?q=...&k=5&filter=...` | 1: similarity search with a validated metadata filter |
 | GET | `/filters` | 1: the whitelist of fields and operators |
+| GET | `/normalize?q=...` | 2: only the normalization (original, normalized, rules applied) |
 
 ### Task 1 – Safe metadata filtering
 * **Syntax:** `filter=field:op:value` (`field:value` means `eq`). Inside one parameter `|` means **OR**; several
@@ -189,6 +191,32 @@ service that creates the `vector_store` table.
   old version, four 400 cases, the whitelist).
 * Tests: `FilterParserTest` (types, AND/OR, every refusal, injection attempts) and `RetrievalPreIntegrationTest`
   (filters on a real pgvector, 400 answer through MockMvc).
+
+### Task 2 – Query normalization
+Every question goes through `QueryNormalizer` before it is embedded. The rules run **in this order**, and all
+regexes are compiled once (`static final Pattern`):
+
+| # | Rule | Example |
+|---|---|---|
+| 1 | `unicode-nfkc` | `ﬁle`, `ＭＦＡ`, non-breaking spaces → `file`, `MFA`, normal spaces |
+| 2 | `truncate` | longer than `APP_QUERY_MAX_LENGTH` (500) → cut |
+| 3 | `invisible-chars` | zero-width chars, tabs, new lines → space |
+| 4 | `quotes-and-dashes` | `“ ” ’ –` → `" " ' -` |
+| 5 | `collapse-whitespace` | `  How   do I ` → `How do I` |
+| 6 | `repeated-punctuation` | `MFA???` → `MFA?` |
+| 7 | `space-before-punctuation` | `2FA , really ?` → `2FA, really?` |
+| 8 | `polite-prefix` | `Hi, please can you tell me what MFA is` → `what MFA is` (English + Romanian, repeated) |
+| 9 | `trailing-punctuation` | `what MFA is?!` → `what MFA is` |
+
+* **Idempotent:** `normalize(normalize(q)) == normalize(q)` (tested on many samples). A question made only of a
+  polite word (`please`) stays as it is instead of becoming empty. **Case is kept**, so acronyms stay acronyms.
+* **ReDoS safe:** the input is cut first, the regexes have no nested quantifiers, repeats are possessive (`++`),
+  and the two risky steps (prefix loop, trailing punctuation) are plain loops with a fixed limit. The test
+  `evilInputsFinishFast` runs 8 inputs of 100-200k characters with no length limit, each under 500 ms.
+* **Logged:** `Query normalized: original='...' normalized='...' rules=[...]`. The search answer also returns
+  `originalQuery`, `query` (the normalized one) and `normalization` (the rules that changed something).
+  A question with no letters or digits left → 400.
+* Tests: `QueryNormalizerTest` (22 table cases, 9 idempotency cases, 8 ReDoS cases, truncation, the rules list).
 
 ## Tests
 
