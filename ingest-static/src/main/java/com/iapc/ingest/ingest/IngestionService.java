@@ -42,7 +42,8 @@ public class IngestionService {
 
     // only the text, source and section are embedded; ids and checksums would just be noise for the embedding
     private static final DefaultContentFormatter EMBED_FORMAT = DefaultContentFormatter.builder()
-            .withExcludedEmbedMetadataKeys("doc_id", "version", "page", "chunk_index", "checksum", "embedding_model")
+            .withExcludedEmbedMetadataKeys("doc_id", "version", "page", "chunk_index", "checksum", "embedding_model",
+                    "is_latest", "valid_from")
             .build();
 
     private final PdfParser parser;
@@ -128,6 +129,7 @@ public class IngestionService {
 
     /** Task 1: PDF -> pages -> chunks -> Spring AI Documents with the metadata schema from the story. */
     private List<Document> toDocuments(String docId, String source, String checksum, int version, byte[] bytes) {
+        Instant validFrom = Instant.now();
         List<Chunk> chunks = new StructureAwareChunker(props.getChunkSize(), props.getChunkOverlap())
                 .chunk(parser.parse(bytes));
         if (chunks.isEmpty()) {
@@ -144,6 +146,9 @@ public class IngestionService {
             metadata.put("checksum", checksum);
             metadata.put("section", c.section());
             metadata.put("embedding_model", props.getEmbeddingModel());
+            // a static file keeps only its current version, so its chunks are always the latest (Story 2 Task 2)
+            metadata.put("is_latest", true);
+            metadata.put("valid_from", validFrom.toString());
             Document doc = Document.builder().id(DocumentIds.chunkId(docId, c.chunkIndex())).text(c.text())
                     .metadata(metadata).build();
             doc.setContentFormatter(EMBED_FORMAT);

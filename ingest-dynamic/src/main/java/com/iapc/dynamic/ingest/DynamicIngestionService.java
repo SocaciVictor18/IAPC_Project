@@ -35,6 +35,7 @@ import java.util.stream.Collectors;
 /**
  * Story 2 Task 1: ingests internet sources (web pages, remote PDFs, docs of a GitHub repo).
  * Every source is handled on its own: if one fails it is logged and the rest of the batch continues.
+ * Story 2 Task 2: a changed source becomes a new version; the old chunks stay with is_latest=false.
  */
 @Service
 public class DynamicIngestionService {
@@ -44,7 +45,7 @@ public class DynamicIngestionService {
     // only the text, title and section are embedded; urls, dates and ids would just be noise
     private static final DefaultContentFormatter EMBED_FORMAT = DefaultContentFormatter.builder()
             .withExcludedEmbedMetadataKeys("doc_id", "version", "source", "source_url", "source_type", "fetched_at",
-                    "page", "chunk_index", "checksum", "embedding_model")
+                    "page", "chunk_index", "checksum", "embedding_model", "is_latest", "valid_from")
             .build();
 
     private final WebFetcher fetcher;
@@ -137,10 +138,15 @@ public class DynamicIngestionService {
             List<Document> chunks = toDocuments(doc, checksum, version);
             WebDocument row = new WebDocument(doc.docId(), doc.sourceUrl(), doc.sourceType(), doc.title(), checksum,
                     version, chunks.size(), doc.fetchedAt());
+            // Task 2: old version -> is_latest=false, new version -> is_latest=true, in one transaction,
+            // so a query never sees two "latest" versions or none
             tx.executeWithoutResult(status -> {
-                vectorTable.deleteChunks(doc.docId());
+                int old = vectorTable.markNotLatest(doc.docId(), doc.fetchedAt());
                 vectorStore.add(chunks);
                 registry.upsert(row);
+                if (old > 0) {
+                    log.info("Kept {} chunks of {} v{} as old version (is_latest=false)", old, doc.docId(), version - 1);
+                }
             });
 
             String action = current.isEmpty() ? "INGESTED" : "UPDATED";
@@ -172,7 +178,10 @@ public class DynamicIngestionService {
             metadata.put("checksum", checksum);
             metadata.put("section", c.section());
             metadata.put("embedding_model", props.getEmbeddingModel());
-            Document d = Document.builder().id(DocumentIds.chunkId(doc.docId(), c.chunkIndex())).text(c.text())
+            metadata.put("is_latest", true);
+            metadata.put("valid_from", doc.fetchedAt().toString());
+            // the version is part of the id, because the old chunks stay in the store
+            Document d = Document.builder().id(DocumentIds.chunkId(doc.docId() + "#v" + version, c.chunkIndex())).text(c.text())
                     .metadata(metadata).build();
             d.setContentFormatter(EMBED_FORMAT);
             docs.add(d);
