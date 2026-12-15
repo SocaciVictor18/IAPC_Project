@@ -25,8 +25,28 @@ embeddings), PDFBox 3, jtokkit, Testcontainers. Every module includes `spring-bo
 
 ## Run it
 
+Create a `.env` file in the project root (it is in `.gitignore`, never commit it).
+
+With local embeddings (Ollama, no API key):
+
+```
+POSTGRES_PASSWORD=change-me
+COMPOSE_PROFILES=ollama
+EMBEDDING_PROVIDER=ollama
+EMBEDDING_MODEL=nomic-embed-text
+EMBEDDING_DIMENSIONS=768
+```
+
+With OpenAI (the defaults: `text-embedding-3-small`, 1536 dimensions):
+
+```
+POSTGRES_PASSWORD=change-me
+LLM_API_KEY=sk-...
+```
+
+Then:
+
 ```bash
-cp .env.example .env          # set POSTGRES_PASSWORD (and LLM_API_KEY if you use OpenAI)
 docker compose up -d --build  # first start downloads the Ollama embedding model
 bash scripts/demo.sh          # runs through the 4 tasks
 ```
@@ -35,7 +55,7 @@ The base URL through the gateway is `http://localhost:8080/ingest-static/api`.
 
 ## Configuration
 
-Everything is set through environment variables in `.env`; see `.env.example`. There are no secrets in the repository.
+Everything is set through environment variables in `.env` (see "Run it"). There are no secrets in the repository.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -49,7 +69,7 @@ Everything is set through environment variables in `.env`; see `.env.example`. T
 | `APP_CHUNK_OVERLAP` | `50` | Tokens repeated from the previous chunk (whole sentences) |
 | `APP_RESOURCES_DIR` | `./resources` (`/resources` in Docker) | Folder with the PDFs |
 | `APP_INGEST_ON_STARTUP` | `false` | Ingest the folder when the service starts |
-| `COMPOSE_PROFILES` | `ollama` in `.env.example` | Also starts the Ollama container |
+| `COMPOSE_PROFILES` | – (`ollama` for local embeddings) | Also starts the Ollama container |
 
 Only `ingest-static` has `spring.ai.vectorstore.pgvector.initialize-schema: true`, so it is the only
 service that creates the `vector_store` table. `schema.sql` creates `ingestion_manifest` and `ingestion_log`.

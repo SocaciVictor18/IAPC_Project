@@ -1,4 +1,4 @@
-# Story 1 stack:  cp .env.example .env   (set POSTGRES_PASSWORD)   then   docker compose up -d --build
+# Story 1 stack:  create .env (see README, "Run it")   then   docker compose up -d --build
 # Only the gateway (8080) is public. Eureka and Postgres are bound to 127.0.0.1, ingest-static has no port at all.
 
 name: rag-platform
