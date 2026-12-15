@@ -1,4 +1,4 @@
-package com.iapc.ingest.chunking;
+package com.iapc.common.chunking;
 
 /**
  * One piece of a document that gets its own embedding.

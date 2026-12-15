@@ -1,5 +1,8 @@
 package com.iapc.ingest.pdf;
 
+import com.iapc.common.pdf.PdfPage;
+import com.iapc.common.pdf.PdfParser;
+
 import com.iapc.ingest.TestPdfs;
 import org.junit.jupiter.api.Test;
 

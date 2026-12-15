@@ -6,6 +6,7 @@ of the RAG epic. Tasks 3 and 4 of each story are done by the other team members.
 | Story | Task 1 | Task 2 |
 |---|---|---|
 | 1. Static ingestion | PDF ingestion | Update process |
+| 2. Dynamic ingestion | Internet ingestion | – |
 
 ```
                  :8080 (only public port)
@@ -20,6 +21,8 @@ of the RAG epic. Tasks 3 and 4 of each story are done by the other team members.
 | `eureka-server` | 8761 (localhost only)    | Service registry                                                    |
 | `api-gateway`   | **8080** (public)        | Spring Cloud Gateway (WebFlux); routes `/<service>/**` via Eureka   |
 | `ingest-static` | 8081 (internal only)     | Story 1: PDF ingestion and update                                   |
+| `ingest-dynamic`| 8082 (internal only)     | Story 2: web pages, remote PDFs and GitHub repo docs                |
+| `common`        | – (library)              | PDF parsing, chunking, ids and checksums shared by both ingestions  |
 | `pgvector`      | 5432 (localhost only)    | Postgres with the pgvector extension                                |
 | `ollama`        | internal                 | Local embedding model (profile `ollama`, used when there is no OpenAI key) |
 
@@ -70,6 +73,9 @@ Everything is set through environment variables in `.env` (see "Run it"). There 
 | `APP_CHUNK_OVERLAP` | `50` | Tokens repeated from the previous chunk (whole sentences) |
 | `APP_RESOURCES_DIR` | `./resources` (`/resources` in Docker) | Folder with the PDFs |
 | `APP_INGEST_ON_STARTUP` | `false` | Ingest the folder when the service starts |
+| `APP_FETCH_TIMEOUT` | `20s` | Timeout of one download (Story 2) |
+| `APP_FETCH_MAX_BYTES` | `10485760` | Bigger downloads are refused (Story 2) |
+| `APP_MAX_REPO_FILES` | `10` | Markdown files taken from a repo's `docs/` folder (Story 2) |
 | `COMPOSE_PROFILES` | – (`ollama` for local embeddings) | Also starts the Ollama container |
 
 Only `ingest-static` has `spring.ai.vectorstore.pgvector.initialize-schema: true`, so it is the only
@@ -111,6 +117,33 @@ service that creates the `vector_store` table.
   The failure is logged at ERROR.
 * Evidence: `docs/evidence/update-run.txt`; tests `changedFileReplacesTheOldChunks` (chunk count after update)
   and `failureDuringUpdateKeepsThePreviousVersion`.
+
+## Story 2 – Dynamic ingestion (`/ingest-dynamic/api/...`)
+
+| Method | Path | Task |
+|---|---|---|
+| POST | `/ingest` with `{"urls": [...]}` | 1: ingest web pages, remote PDFs and GitHub repos |
+| GET | `/documents` | 1: every internet source with its type, title, version and fetch date |
+| GET | `/documents/{docId}/chunks` | 1: the chunks and their metadata |
+
+### Task 1 – Internet ingestion
+* **Three kinds of sources**, detected from the URL and the `Content-Type`:
+  * a **web page** (HTML) → `HtmlExtractor` (jsoup);
+  * a **remote PDF** (`application/pdf` or a file starting with `%PDF-`) → the same `PdfParser` as Story 1;
+  * a **GitHub repository** (`https://github.com/owner/repo`) → the README and the markdown files of `docs/`
+    through the public GitHub API, each file is a document (`MarkdownExtractor`).
+* **Boilerplate removal:** `<nav>`, `<header>`, `<footer>`, `<aside>`, scripts, styles, forms and every element whose
+  id/class contains words like `cookie`, `consent`, `banner`, `menu`, `sidebar`, `share`. If the page has a `<main>` or
+  `<article>`, only that part is kept. Headings become `# Title`, list items `- item`, table rows `a | b`, so the
+  structure-aware chunker of Story 1 works the same way (it now also knows markdown headings).
+* **Metadata:** the Story 1 schema plus `source_url`, `fetched_at` (ISO date), `source_type` (`web`, `pdf`, `repo`)
+  and `title`. The doc_id comes from the URL (`web-postgresql-org-docs-current-mvcc-intro-html`).
+* **One failed source does not stop the batch:** each URL is handled in its own try/catch; a failure (404, timeout,
+  bad URL, unsupported content type, file too big) is logged at WARN and returned as `FAILED` with the reason.
+* The checksum is computed on the **clean text**, so a page whose HTML changes only in ads or timestamps is SKIPPED.
+* Downloads have a timeout and a size limit. SSRF protection and the domain allowlist are Story 2 Task 4.
+* Tests: `DynamicIngestionIntegrationTest` (a local fake web server plays the page, the PDF and the GitHub API),
+  `HtmlExtractorTest`, `MarkdownExtractorTest`.
 
 ## Tests
 

@@ -1,9 +1,8 @@
-package com.iapc.ingest.pdf;
+package com.iapc.common.pdf;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
-import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -14,7 +13,6 @@ import java.util.List;
  * I use PDFTextStripper in reading order (not the layout reader of Spring AI) because the layout
  * reader puts two columns on the same line and mixes their sentences.
  */
-@Component
 public class PdfParser {
 
     public List<PdfPage> parse(byte[] pdf) {

@@ -1,6 +1,6 @@
-package com.iapc.ingest.chunking;
+package com.iapc.common.chunking;
 
-import com.iapc.ingest.pdf.PdfPage;
+import com.iapc.common.pdf.PdfPage;
 import com.knuddels.jtokkit.Encodings;
 import com.knuddels.jtokkit.api.Encoding;
 import com.knuddels.jtokkit.api.EncodingType;
@@ -20,7 +20,9 @@ import java.util.regex.Pattern;
  */
 public class StructureAwareChunker {
 
-    private static final Pattern HEADING = Pattern.compile("^(\\d+(\\.\\d+)*\\.?\\s+\\p{Lu}.*|(?=.*\\p{Lu})[\\p{Lu}0-9 &/-]{4,})$");
+    // "2. Roles", "ACCESS REVIEW" or a markdown heading "## Install" (web pages and repo docs)
+    private static final Pattern HEADING = Pattern.compile(
+            "^(#{1,6}\\s+\\S.*|\\d+(\\.\\d+)*\\.?\\s+\\p{Lu}.*|(?=.*\\p{Lu})[\\p{Lu}0-9 &/-]{4,})$");
     private static final Pattern BULLET = Pattern.compile("^([•*-]|\\d+[.)]|[a-z][.)])\\s+.*");
     private static final Pattern SENTENCE_END = Pattern.compile("(?<=[.!?])\\s+");
 

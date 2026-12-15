@@ -1,6 +1,6 @@
-package com.iapc.ingest.chunking;
+package com.iapc.common.chunking;
 
-import com.iapc.ingest.pdf.PdfPage;
+import com.iapc.common.pdf.PdfPage;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,6 +15,13 @@ class StructureAwareChunkerTest {
     private static String paragraph(int sentences, String word) {
         return IntStream.range(0, sentences).mapToObj(i -> "This is sentence " + i + " about " + word + ".")
                 .collect(Collectors.joining(" "));
+    }
+
+    @Test
+    void markdownHeadingsAreHeadingsToo() {
+        assertThat(StructureAwareChunker.isHeading("## Installation")).isTrue();
+        assertThat(StructureAwareChunker.isHeading("# Getting started with pgvector")).isTrue();
+        assertThat(StructureAwareChunker.isHeading("#hashtag in a sentence.")).isFalse();
     }
 
     @Test

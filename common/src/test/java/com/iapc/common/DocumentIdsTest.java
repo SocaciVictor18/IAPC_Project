@@ -1,4 +1,4 @@
-package com.iapc.ingest.ingest;
+package com.iapc.common;
 
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +13,15 @@ class DocumentIdsTest {
     void docIdComesFromTheFileName() {
         assertThat(DocumentIds.docId("Access Control Matrix.PDF")).isEqualTo("access-control-matrix");
         assertThat(DocumentIds.docId("scope_roles.pdf")).isEqualTo("scope-roles");
+    }
+
+    @Test
+    void docIdFromUrlIsStableAndShort() {
+        assertThat(DocumentIds.fromUrl("web", "https://www.postgresql.org/docs/current/mvcc-intro.html"))
+                .isEqualTo("web-postgresql-org-docs-current-mvcc-intro-html");
+        String longUrl = "https://example.com/" + "a/".repeat(60) + "page.html";
+        assertThat(DocumentIds.fromUrl("web", longUrl)).hasSizeLessThanOrEqualTo(80)
+                .isNotEqualTo(DocumentIds.fromUrl("web", longUrl + "?x=1"));
     }
 
     @Test

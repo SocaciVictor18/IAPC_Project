@@ -1,4 +1,4 @@
-package com.iapc.ingest.ingest;
+package com.iapc.common;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -22,6 +22,19 @@ public final class DocumentIds {
         String id = name.replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
         if (id.isEmpty()) {
             throw new IllegalArgumentException("Cannot build a doc_id from file name '" + fileName + "'");
+        }
+        return id;
+    }
+
+    /**
+     * Stable doc_id for an internet source: "https://www.postgresql.org/docs/mvcc.html" -> "web-postgresql-org-docs-mvcc-html".
+     * Long URLs are cut and get a short hash, so two different URLs never share an id.
+     */
+    public static String fromUrl(String prefix, String url) {
+        String noScheme = url.replaceFirst("(?i)^https?://(www\\.)?", "").toLowerCase(Locale.ROOT);
+        String id = prefix + "-" + noScheme.replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
+        if (id.length() > 80) {
+            id = id.substring(0, 70).replaceAll("-$", "") + "-" + sha256(url.getBytes(StandardCharsets.UTF_8)).substring(0, 8);
         }
         return id;
     }
