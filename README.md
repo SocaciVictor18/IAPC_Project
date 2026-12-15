@@ -7,6 +7,7 @@ of the RAG epic. Tasks 3 and 4 of each story are done by the other team members.
 |---|---|---|
 | 1. Static ingestion | PDF ingestion | Update process |
 | 2. Dynamic ingestion | Internet ingestion | Versioning |
+| 3. Pre-retrieval pipeline | Safe metadata filtering | – |
 
 ```
                  :8080 (only public port)
@@ -22,6 +23,7 @@ of the RAG epic. Tasks 3 and 4 of each story are done by the other team members.
 | `api-gateway`   | **8080** (public)        | Spring Cloud Gateway (WebFlux); routes `/<service>/**` via Eureka   |
 | `ingest-static` | 8081 (internal only)     | Story 1: PDF ingestion and update                                   |
 | `ingest-dynamic`| 8082 (internal only)     | Story 2: web pages, remote PDFs and GitHub repo docs                |
+| `retrieval-pre` | 8083 (internal only)     | Story 3: validated metadata filters + similarity search             |
 | `common`        | – (library)              | PDF parsing, chunking, ids and checksums shared by both ingestions  |
 | `pgvector`      | 5432 (localhost only)    | Postgres with the pgvector extension                                |
 | `ollama`        | internal                 | Local embedding model (profile `ollama`, used when there is no OpenAI key) |
@@ -76,6 +78,7 @@ Everything is set through environment variables in `.env` (see "Run it"). There 
 | `APP_FETCH_TIMEOUT` | `20s` | Timeout of one download (Story 2) |
 | `APP_FETCH_MAX_BYTES` | `10485760` | Bigger downloads are refused (Story 2) |
 | `APP_MAX_REPO_FILES` | `10` | Markdown files taken from a repo's `docs/` folder (Story 2) |
+| `APP_MAX_TOP_K` | `50` | Largest `k` a search may ask for (Story 3) |
 | `COMPOSE_PROFILES` | – (`ollama` for local embeddings) | Also starts the Ollama container |
 
 Only `ingest-static` has `spring.ai.vectorstore.pgvector.initialize-schema: true`, so it is the only
@@ -161,6 +164,31 @@ service that creates the `vector_store` table.
 * Demo: `demo-site/` is served by a small nginx container (`http://demo-site/remote-work.html` inside Docker).
   Copy `demo-site/versions/remote-work-v2.html` over `demo-site/remote-work.html` and ingest again.
 * Test: `twoVersionsOfOneDocument` proves both behaviours (default = latest, `version=1` = old content).
+
+## Story 3 – Pre-retrieval pipeline (`/retrieval-pre/api/...`)
+
+| Method | Path | Task |
+|---|---|---|
+| GET | `/search?q=...&k=5&filter=...` | 1: similarity search with a validated metadata filter |
+| GET | `/filters` | 1: the whitelist of fields and operators |
+
+### Task 1 – Safe metadata filtering
+* **Syntax:** `filter=field:op:value` (`field:value` means `eq`). Inside one parameter `|` means **OR**; several
+  `filter` parameters are joined with **AND**. `in`/`nin` take values separated by `,`.
+  Example: `filter=source_type:eq:web|source_type:eq:pdf&filter=page:gte:2` → `(web OR pdf) AND page >= 2`.
+* **Whitelist** (`FilterFields`): `doc_id`, `source`, `source_type`, `section` (text: `eq ne in nin`),
+  `version`, `page`, `chunk_index` (number: `eq ne gt gte lt lte in nin`), `is_latest` (boolean: `eq ne`).
+  Any other field or operator, a wrong type (`page:eq:two`), a text with quotes/backslashes or longer than 200,
+  more than 10 conditions → **400** with the error, the list of valid fields/operators and the syntax.
+* **Raw strings never reach the database:** `FilterParser` turns the parameters into a `MetadataFilter` of typed
+  values (Integer, Boolean, safe String), then into a Spring AI `Filter.Expression` with `FilterExpressionBuilder`.
+* **Null filter** (no `filter` parameter) falls through to the standard search. When the filter does not mention
+  `version` or `is_latest`, `is_latest == true` is added, so only the latest versions are searched (Story 2 Task 2).
+* Story 1 chunks have `source_type=file`, Story 2 chunks `web`, `pdf` or `repo`.
+* **Postman collection:** `postman/retrieval-pre.postman_collection.json` (single field, OR, AND, mixed,
+  old version, four 400 cases, the whitelist).
+* Tests: `FilterParserTest` (types, AND/OR, every refusal, injection attempts) and `RetrievalPreIntegrationTest`
+  (filters on a real pgvector, 400 answer through MockMvc).
 
 ## Tests
 
